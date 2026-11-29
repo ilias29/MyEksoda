@@ -118,12 +118,7 @@ public object BankCsv {
         val result = mutableListOf<List<String>>()
     }
 
-    private fun consume(
-        text: String,
-        index: Int,
-        delimiter: Char,
-        state: CsvState,
-    ): Int {
+    private fun consume(text: String, index: Int, delimiter: Char, state: CsvState): Int {
         val row = state.row
         val field = state.field
         val result = state.result
