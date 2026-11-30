@@ -281,7 +281,7 @@ internal fun NetWorthPanel(model: AppViewModel) {
                             }, enabled = !busy && preview != null)
                             Text(
                                 "Επιβεβαιώνω πλήρη υπόλοιπα, χωρίς διπλομέτρηση, και τυχόν " +
-                                "αντικατάσταση της ίδιας ημερομηνίας.",
+                                    "αντικατάσταση της ίδιας ημερομηνίας.",
                             )
                         }
                         Button(enabled = !busy && reviewed && preview != null, onClick = {
