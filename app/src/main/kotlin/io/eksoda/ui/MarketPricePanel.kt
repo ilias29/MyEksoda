@@ -65,7 +65,8 @@ internal fun MarketPricePanel(model: AppViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Αυτόματη παρακολούθηση τιμών", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Πηγή Twelve Data. Ιστορικές ημερήσιες τιμές, όχι επιβεβαιωμένα ζωντανά δεδομένα. Η διαθεσιμότητα εξαρτάται από το πακέτο.",
+            "Πηγή Twelve Data. Ιστορικές ημερήσιες τιμές, όχι επιβεβαιωμένα " +
+                "ζωντανά δεδομένα. Η διαθεσιμότητα εξαρτάται από το πακέτο.",
         )
         OutlinedTextField(
             symbol,
@@ -104,7 +105,8 @@ internal fun MarketPricePanel(model: AppViewModel) {
             },
         )
         Text(
-            "Αποστέλλονται μόνο σύμβολο, χρηματιστήριο και κλειδί API στον πάροχο. Το κλειδί μένει στη μνήμη όσο είναι ανοιχτή η ενότητα.",
+            "Αποστέλλονται μόνο σύμβολο, χρηματιστήριο και κλειδί API στον πάροχο. " +
+                "Το κλειδί μένει στη μνήμη όσο είναι ανοιχτή η ενότητα.",
         )
         val canStart = symbol.isNotBlank() && mic.isNotBlank() && apiKey.isNotBlank()
         Button(enabled = active || canStart, onClick = {
@@ -112,13 +114,15 @@ internal fun MarketPricePanel(model: AppViewModel) {
             if (!active) apiKey = ""
         }) { Text(if (active) "Διακοπή παρακολούθησης" else "Έναρξη παρακολούθησης") }
         if (active) {
-            Text("Ενημέρωση κατά την έναρξη και ανά 6 ώρες όσο παραμένει ανοιχτή η ενότητα.")
+            Text("Ενημέρωση κατά την έναρξη και ανά 6 ώρες όσο παραμένει " +
+                "ανοιχτή η ενότητα.")
             TextButton(enabled = !loading, onClick = { refresh++ }) { Text("Ανανέωση τώρα") }
         }
         if (loading) Text("Ανάκτηση τιμών…")
         if (error) {
             Text(
-                "Δεν ήταν διαθέσιμα νέα δεδομένα. Έλεγξε κλειδί, σύμβολο, χρηματιστήριο, όρια ή σύνδεση.",
+                "Δεν ήταν διαθέσιμα νέα δεδομένα. Έλεγξε κλειδί, σύμβολο, " +
+                    "χρηματιστήριο, όρια ή σύνδεση.",
                 color = MaterialTheme.colorScheme.error,
             )
         }
@@ -151,12 +155,15 @@ internal fun MarketPricePanel(model: AppViewModel) {
                     if (change == null) {
                         "$label: ανεπαρκή στοιχεία"
                     } else {
-                        "$label: ${if (change.percent.signum() > 0) "+" else ""}${change.percent.toPlainString()}% (${change.from} → ${change.to})"
+                        "$label: ${if (change.percent.signum() > 0) "+" else ""}" +
+                            "${change.percent.toPlainString()}% (${change.from} → ${change.to})"
                     },
                 )
             }
             Text(
-                "Μεταβολές τιμής στο νόμισμα διαπραγμάτευσης, προσαρμοσμένες για splits, χωρίς μερίσματα και χωρίς μετατροπή σε ευρώ. Η σημερινή ημερήσια τιμή μπορεί να είναι προσωρινή.",
+                "Μεταβολές τιμής στο νόμισμα διαπραγμάτευσης, προσαρμοσμένες για " +
+                    "splits, χωρίς μερίσματα και χωρίς μετατροπή σε ευρώ. Η σημερινή " +
+                    "ημερήσια τιμή μπορεί να είναι προσωρινή.",
             )
         }
     }

@@ -89,7 +89,8 @@ internal fun NetWorthPanel(model: AppViewModel) {
                             latest.lightyearMinor
                         ) {
                             Text(
-                                "Η αποθηκευμένη αξία Lightyear διαφέρει πλέον από το ιστορικό της. Επανέλεγξε την αποτίμηση.",
+                                "Η αποθηκευμένη αξία Lightyear διαφέρει πλέον από το ιστορικό της. " +
+                                "Επανέλεγξε την αποτίμηση.",
                             )
                         }
                         history.getOrNull(1)?.worth()?.let { previous ->
@@ -279,7 +280,8 @@ internal fun NetWorthPanel(model: AppViewModel) {
                                 reviewed = it
                             }, enabled = !busy && preview != null)
                             Text(
-                                "Επιβεβαιώνω πλήρη υπόλοιπα, χωρίς διπλομέτρηση, και τυχόν αντικατάσταση της ίδιας ημερομηνίας.",
+                                "Επιβεβαιώνω πλήρη υπόλοιπα, χωρίς διπλομέτρηση, και τυχόν " +
+                                "αντικατάσταση της ίδιας ημερομηνίας.",
                             )
                         }
                         Button(enabled = !busy && reviewed && preview != null, onClick = {
@@ -310,7 +312,9 @@ internal fun NetWorthPanel(model: AppViewModel) {
             }
             Text(message)
             Text(
-                "Δεν είναι μηνιαίο κέρδος ή διαθέσιμο εισόδημα. Τα μετρητά της Lightyear περιλαμβάνονται μόνο στη Lightyear. Μελλοντικά ενοίκια και δόσεις δεν είναι ανεξόφλητο κεφάλαιο.",
+                "Δεν είναι μηνιαίο κέρδος ή διαθέσιμο εισόδημα. Τα μετρητά της " +
+                    "Lightyear περιλαμβάνονται μόνο στη Lightyear. Μελλοντικά ενοίκια " +
+                    "και δόσεις δεν είναι ανεξόφλητο κεφάλαιο.",
             )
         }
     }
