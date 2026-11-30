@@ -90,7 +90,7 @@ internal fun NetWorthPanel(model: AppViewModel) {
                         ) {
                             Text(
                                 "Η αποθηκευμένη αξία Lightyear διαφέρει πλέον από το ιστορικό της. " +
-                                "Επανέλεγξε την αποτίμηση.",
+                                    "Επανέλεγξε την αποτίμηση.",
                             )
                         }
                         history.getOrNull(1)?.worth()?.let { previous ->
