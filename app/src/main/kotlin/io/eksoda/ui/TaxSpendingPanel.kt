@@ -204,7 +204,7 @@ internal fun TaxSpendingPanel(model: AppViewModel) {
                     Text("Εκκρεμείς έλεγχοι: ${rows.count { it.review == "PENDING" }}")
                     Text(
                         "Επιβεβαίωσε μόνο επιλέξιμες ηλεκτρονικές πληρωμές. Οι επιστροφές αφαιρούνται. " +
-                        "Διπλή προσμέτρηση μόνο για τις νόμιμες ειδικές υπηρεσίες υγείας.",
+                            "Διπλή προσμέτρηση μόνο για τις νόμιμες ειδικές υπηρεσίες υγείας.",
                     )
                     TextButton(onClick = {
                         pendingOnly = !pendingOnly
