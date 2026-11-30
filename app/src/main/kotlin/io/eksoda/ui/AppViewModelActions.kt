@@ -108,10 +108,13 @@ suspend fun AppViewModel.importLightyearSnapshots(data: LightyearSnapshotImport)
         when (data) {
             is LightyearSnapshotImport.Valuations ->
                 dao.importValuations(data.valuationRows(), data.holdingRows())
+
             is LightyearSnapshotImport.Dividends -> dao.importDividends(data.dividendRows())
+
             is LightyearSnapshotImport.Portfolio -> dao.importPortfolioSnapshots(
                 data.portfolioRows(),
             )
+
             is LightyearSnapshotImport.Holdings -> dao.importHoldingSnapshots(data.holdingRows())
         }
     }
