@@ -57,60 +57,7 @@ internal fun MonthlyPlanPanel(
 
             else -> {
                 if (plan != null) {
-                    val progress = MonthlyPlanning.evaluate(month, today, plan, actual)
-                    Text("Όριο εξόδων: " + planEuro(BigDecimal.valueOf(plan.spendingLimitMinor)))
-                    Text(
-                        "Αναμενόμενα έσοδα: " +
-                            planEuro(BigDecimal.valueOf(plan.expectedIncomeMinor)),
-                    )
-                    Text(
-                        "Στόχος αποταμίευσης: " +
-                            planEuro(BigDecimal.valueOf(plan.savingsGoalMinor)),
-                    )
-                    LinearProgressIndicator(
-                        progress = {
-                            progress.spendingFraction
-                                .coerceIn(BigDecimal.ZERO, BigDecimal.ONE)
-                                .toPlainString()
-                                .toFloat()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val status = when (progress.status) {
-                        BudgetStatus.WITHIN -> "Εντός ορίου"
-                        BudgetStatus.NEAR -> "Προσοχή: έχει χρησιμοποιηθεί τουλάχιστον το 80%"
-                        BudgetStatus.AT_LIMIT -> "Έφτασες στο όριο"
-                        BudgetStatus.OVER -> "Υπέρβαση ορίου"
-                    }
-                    Text(
-                        status,
-                        color = if (progress.status == BudgetStatus.OVER) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    )
-                    Text("Διαφορά από όριο: " + planEuro(progress.budgetRemainingMinor))
-                    Text(
-                        "Απόσταση από στόχο καθαρής ροής: " +
-                            planEuro(progress.savingsGapMinor.max(BigDecimal.ZERO)),
-                    )
-                    if (!progress.goalCompatibleWithPlan) {
-                        Text(
-                            "Το όριο δαπανών και τα αναμενόμενα έσοδα δεν εξασφαλίζουν τον στόχο.",
-                        )
-                    }
-                    progress.projectedExpensesMinor?.let {
-                        Text("Έξοδα τέλους μήνα (εκτίμηση / τελικό): " + planEuro(it))
-                    }
-                    progress.projectedSavingsMinor?.let {
-                        Text("Καθαρή ροή τέλους μήνα (εκτίμηση / τελικό): " + planEuro(it))
-                    }
-                    Text(
-                        "Η πρόβλεψη βασίζεται στον μέχρι τώρα ρυθμό εξόδων και στα έσοδα του " +
-                            "πλάνου, όχι σε μελλοντικές χρεώσεις ή ημερομηνία μισθού.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    MonthlyPlanDetails(month, today, plan, actual)
                 }
                 if (!editing) {
                     TextButton(onClick = {
@@ -177,3 +124,69 @@ private fun planAmount(value: String): Long =
 
 private fun planEuro(minor: BigDecimal): String =
     minor.movePointLeft(2).toPlainString().replace('.', ',') + " €"
+
+
+@Composable
+private fun MonthlyPlanDetails(
+    month: YearMonth,
+    today: LocalDate,
+    plan: MonthlyPlan,
+    actual: MonthlyOverview,
+) {
+
+                    val progress = MonthlyPlanning.evaluate(month, today, plan, actual)
+                    Text("Όριο εξόδων: " + planEuro(BigDecimal.valueOf(plan.spendingLimitMinor)))
+                    Text(
+                        "Αναμενόμενα έσοδα: " +
+                            planEuro(BigDecimal.valueOf(plan.expectedIncomeMinor)),
+                    )
+                    Text(
+                        "Στόχος αποταμίευσης: " +
+                            planEuro(BigDecimal.valueOf(plan.savingsGoalMinor)),
+                    )
+                    LinearProgressIndicator(
+                        progress = {
+                            progress.spendingFraction
+                                .coerceIn(BigDecimal.ZERO, BigDecimal.ONE)
+                                .toPlainString()
+                                .toFloat()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    val status = when (progress.status) {
+                        BudgetStatus.WITHIN -> "Εντός ορίου"
+                        BudgetStatus.NEAR -> "Προσοχή: έχει χρησιμοποιηθεί τουλάχιστον το 80%"
+                        BudgetStatus.AT_LIMIT -> "Έφτασες στο όριο"
+                        BudgetStatus.OVER -> "Υπέρβαση ορίου"
+                    }
+                    Text(
+                        status,
+                        color = if (progress.status == BudgetStatus.OVER) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                    Text("Διαφορά από όριο: " + planEuro(progress.budgetRemainingMinor))
+                    Text(
+                        "Απόσταση από στόχο καθαρής ροής: " +
+                            planEuro(progress.savingsGapMinor.max(BigDecimal.ZERO)),
+                    )
+                    if (!progress.goalCompatibleWithPlan) {
+                        Text(
+                            "Το όριο δαπανών και τα αναμενόμενα έσοδα δεν εξασφαλίζουν τον στόχο.",
+                        )
+                    }
+                    progress.projectedExpensesMinor?.let {
+                        Text("Έξοδα τέλους μήνα (εκτίμηση / τελικό): " + planEuro(it))
+                    }
+                    progress.projectedSavingsMinor?.let {
+                        Text("Καθαρή ροή τέλους μήνα (εκτίμηση / τελικό): " + planEuro(it))
+                    }
+                    Text(
+                        "Η πρόβλεψη βασίζεται στον μέχρι τώρα ρυθμό εξόδων και στα έσοδα του " +
+                            "πλάνου, όχι σε μελλοντικές χρεώσεις ή ημερομηνία μισθού.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                
+}
