@@ -191,7 +191,8 @@ internal fun BankImportForm(model: AppViewModel) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: IllegalArgumentException) {
-                    message = uiFailure("Η εισαγωγή ακυρώθηκε. Έλεγξε για αντικρουόμενους κωδικούς.", e)
+                    message =
+                        uiFailure("Η εισαγωγή ακυρώθηκε. Έλεγξε για αντικρουόμενους κωδικούς.", e)
                 } finally {
                     busy = false
                 }
