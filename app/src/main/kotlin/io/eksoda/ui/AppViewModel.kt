@@ -83,7 +83,7 @@ sealed interface AppLaunch {
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    private val database: Lazy<io.eksoda.core.database.EksodaDatabase>,
+    internal val database: Lazy<io.eksoda.core.database.EksodaDatabase>,
     households: Lazy<HouseholdRepository>,
     @IoDispatcher internal val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -103,18 +103,7 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-    suspend fun saveMonthlyPlan(month: YearMonth, plan: MonthlyPlan) {
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            database.get().cashDao().saveMonthlyPlan(
-                MonthlyPlanRow(
-                    month.toString(),
-                    plan.spendingLimitMinor,
-                    plan.expectedIncomeMinor,
-                    plan.savingsGoalMinor,
-                ),
-            )
-        }
-    }
+
 
     fun monthlyOverview(month: YearMonth, today: LocalDate) = flow {
         val end = minOf(month.atEndOfMonth(), today)
@@ -153,20 +142,9 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-    suspend fun linkReceipt(match: ReceiptBankMatch) =
-        kotlinx.coroutines.withContext(ioDispatcher) { database.get().cashDao().linkReceipt(match) }
 
-    suspend fun unlinkReceipt(match: ReceiptBankMatch) =
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            check(
-                database.get().cashDao().unlinkReceipt(
-                    match.receiptId,
-                    match.account,
-                    match.reference,
-                ) ==
-                    1,
-            )
-        }
+
+
 
     fun taxData(year: Int, today: LocalDate) = flow {
         val dao = database.get().cashDao()
@@ -180,99 +158,15 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-    suspend fun saveTaxPlan(plan: AnnualTaxPlan) = kotlinx.coroutines.withContext(ioDispatcher) {
-        database.get().cashDao().saveTaxPlan(
-            AnnualTaxPlanRow(
-                plan.year,
-                plan.incomeMinor,
-                plan.mode.name,
-                plan.specialCap,
-            ),
-        )
-    }
 
-    suspend fun reviewTax(row: TaxBankMovement, review: TaxReview) =
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            database.get().cashDao().reviewTaxMovement(row, review.name)
-        }
+
+
 
     val lightyearDividends = flow {
         emitAll(database.get().cashDao().lightyearDividends())
     }.flowOn(ioDispatcher)
 
-    suspend fun importLightyearSnapshots(data: LightyearSnapshotImport): Int =
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            val dao = database.get().cashDao()
-            when (data) {
-                is LightyearSnapshotImport.Valuations ->
-                    dao.importValuations(
-                        data.rows.map {
-                            PortfolioSnapshotRow(
-                                "Lightyear",
-                                it.date.toString(),
-                                it.valueMinor,
-                                it.depositedMinor,
-                                it.withdrawnMinor,
-                            )
-                        },
-                        data.holdings.map {
-                            HoldingSnapshotRow(
-                                "Lightyear",
-                                it.instrument,
-                                it.day.toString(),
-                                it.quantity.stripTrailingZeros().toPlainString(),
-                                it.valueMinor,
-                                it.costMinor,
-                            )
-                        },
-                    )
 
-                is LightyearSnapshotImport.Dividends ->
-                    dao.importDividends(
-                        data.rows.map {
-                            DividendRow(
-                                "Lightyear",
-                                it.reference,
-                                it.day.toString(),
-                                it.instrument,
-                                it.currency,
-                                it.gross.stripTrailingZeros().toPlainString(),
-                                it.withheld.stripTrailingZeros().toPlainString(),
-                                it.fee.stripTrailingZeros().toPlainString(),
-                                it.eurRate.stripTrailingZeros().toPlainString(),
-                                it.netMinor,
-                            )
-                        },
-                    )
-
-                is LightyearSnapshotImport.Portfolio ->
-                    dao.importPortfolioSnapshots(
-                        data.rows.map {
-                            PortfolioSnapshotRow(
-                                "Lightyear",
-                                it.date.toString(),
-                                it.valueMinor,
-                                it.depositedMinor,
-                                it.withdrawnMinor,
-                            )
-                        },
-                    )
-
-                is LightyearSnapshotImport.Holdings ->
-                    dao.importHoldingSnapshots(
-                        data.rows.map {
-                            HoldingSnapshotRow(
-                                "Lightyear",
-                                it.instrument,
-                                it.day.toString(),
-                                it.quantity.stripTrailingZeros().toPlainString(),
-                                it.valueMinor,
-                                it.costMinor,
-                            )
-                        },
-                    )
-            }
-        }
 
     val lightyearHistory = flow {
         val dao = database.get().cashDao()
@@ -298,31 +192,7 @@ class AppViewModel @Inject constructor(
             )
         }
 
-    suspend fun saveLightyearHolding(
-        instrument: String,
-        day: LocalDate,
-        quantity: BigDecimal,
-        valueMinor: Long,
-        costMinor: Long?,
-    ) = kotlinx.coroutines.withContext(ioDispatcher) {
-        val id = instrument.trim().uppercase(java.util.Locale.ROOT)
-        require(id.isNotBlank() && id.length <= 100 && !day.isAfter(LocalDate.now()))
-        require(quantity.signum() >= 0 && quantity.scale() in 0..12 && quantity.precision() <= 30)
-        require(valueMinor >= 0 && (costMinor == null || costMinor >= 0))
-        require(
-            quantity.signum() != 0 || (valueMinor == 0L && (costMinor == null || costMinor == 0L)),
-        )
-        database.get().cashDao().saveHoldingSnapshot(
-            HoldingSnapshotRow(
-                "Lightyear",
-                id,
-                day.toString(),
-                quantity.stripTrailingZeros().toPlainString(),
-                valueMinor,
-                costMinor,
-            ),
-        )
-    }
+
 
     val netWorthData = flow {
         val dao = database.get().cashDao()
@@ -334,23 +204,7 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-    suspend fun saveNetWorth(snapshot: NetWorthSnapshot, expected: NetWorthRow?) =
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            require(!snapshot.day.isAfter(LocalDate.now()))
-            database.get().cashDao().saveNetWorth(
-                NetWorthRow(
-                    snapshot.day.toString(),
-                    snapshot.bankMinor,
-                    snapshot.cashMinor,
-                    snapshot.lightyearMinor,
-                    snapshot.otherAssetsMinor,
-                    snapshot.loanMinor,
-                    snapshot.otherDebtsMinor,
-                    snapshot.fromLightyear,
-                ),
-                expected,
-            )
-        }
+
 
     val paydayData = flow {
         val dao = database.get().cashDao()
@@ -364,40 +218,11 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-    suspend fun savePaydayPlan(plan: PaydayPlan) = kotlinx.coroutines.withContext(ioDispatcher) {
-        require(plan.balanceDay == LocalDate.now())
-        database.get().cashDao().savePaydayPlan(
-            PaydayPlanRow(
-                balanceDay = plan.balanceDay.toString(),
-                balanceMinor = plan.balanceMinor,
-                payday = plan.payday.toString(),
-            ),
-        )
-    }
 
-    suspend fun addPlannedPayment(payment: PlannedPayment) =
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            require(payment.state == PaymentState.PENDING)
-            database.get().cashDao().insertPlannedPayment(
-                PlannedPaymentRow(
-                    payment.id,
-                    payment.name,
-                    payment.due.toString(),
-                    payment.amountMinor,
-                    payment.type.name,
-                    payment.state.name,
-                ),
-            )
-        }
 
-    suspend fun resolvePlannedPayment(row: PlannedPaymentRow, paid: Boolean) =
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            database.get().cashDao().changePaymentState(
-                row.id,
-                row.state,
-                if (paid) "PAID" else "CANCELLED",
-            )
-        }
+
+
+
 
     fun financeAdvice(today: LocalDate, coverageConfirmed: Boolean) = flow {
         val dao = database.get().cashDao()
@@ -495,33 +320,13 @@ class AppViewModel @Inject constructor(
 
     val bankAccounts = flow { emitAll(database.get().cashDao().accounts()) }.flowOn(ioDispatcher)
 
-    suspend fun classify(row: BankRow, kind: MovementKind, category: SpendingCategory) {
-        val movement = BankMovement(
-            row.account,
-            LocalDate.parse(row.day),
-            row.description,
-            row.amount,
-            kind,
-            row.reference,
-            category,
-        )
-        kotlinx.coroutines.withContext(ioDispatcher) {
-            database.get().cashDao().classifyAndResetTax(
-                row.account,
-                row.reference,
-                "${row.kind}:${row.category}",
-                movement.kind.name,
-                movement.category.name,
-            )
-        }
-    }
+
 
     fun bankHistory(account: String) = flow {
         emitAll(database.get().cashDao().bankHistory(account))
     }.flowOn(ioDispatcher)
 
-    suspend fun saveBank(rows: List<BankRow>): Int =
-        kotlinx.coroutines.withContext(ioDispatcher) { database.get().cashDao().importBank(rows) }
+
 
     val subscriptionRows = flow {
         emitAll(database.get().cashDao().subscriptions())
@@ -547,7 +352,248 @@ class AppViewModel @Inject constructor(
         Subscriptions.suggest(movements, today)
     }.flowOn(ioDispatcher)
 
-    suspend fun saveSubscription(name: String, monthlyMinor: Long) {
+
+
+
+
+    val cashRows = flow { emitAll(database.get().cashDao().observe()) }.flowOn(ioDispatcher)
+
+
+
+    private val _launch = MutableStateFlow<AppLaunch?>(null)
+    val launch: StateFlow<AppLaunch?> = _launch.asStateFlow()
+
+    fun onLaunch(launch: AppLaunch) {
+        _launch.value = launch
+    }
+
+    fun onLaunchHandled() {
+        _launch.value = null
+    }
+}
+
+    suspend fun AppViewModel.saveMonthlyPlan(month: YearMonth, plan: MonthlyPlan) {
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            database.get().cashDao().saveMonthlyPlan(
+                MonthlyPlanRow(
+                    month.toString(),
+                    plan.spendingLimitMinor,
+                    plan.expectedIncomeMinor,
+                    plan.savingsGoalMinor,
+                ),
+            )
+        }
+    }
+
+    suspend fun AppViewModel.linkReceipt(match: ReceiptBankMatch) =
+        kotlinx.coroutines.withContext(ioDispatcher) { database.get().cashDao().linkReceipt(match) }
+
+    suspend fun AppViewModel.unlinkReceipt(match: ReceiptBankMatch) =
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            check(
+                database.get().cashDao().unlinkReceipt(
+                    match.receiptId,
+                    match.account,
+                    match.reference,
+                ) ==
+                    1,
+            )
+        }
+
+    suspend fun AppViewModel.saveTaxPlan(plan: AnnualTaxPlan) = kotlinx.coroutines.withContext(ioDispatcher) {
+        database.get().cashDao().saveTaxPlan(
+            AnnualTaxPlanRow(
+                plan.year,
+                plan.incomeMinor,
+                plan.mode.name,
+                plan.specialCap,
+            ),
+        )
+    }
+
+    suspend fun AppViewModel.reviewTax(row: TaxBankMovement, review: TaxReview) =
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            database.get().cashDao().reviewTaxMovement(row, review.name)
+        }
+
+    suspend fun AppViewModel.importLightyearSnapshots(data: LightyearSnapshotImport): Int =
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            val dao = database.get().cashDao()
+            when (data) {
+                is LightyearSnapshotImport.Valuations ->
+                    dao.importValuations(
+                        data.rows.map {
+                            PortfolioSnapshotRow(
+                                "Lightyear",
+                                it.date.toString(),
+                                it.valueMinor,
+                                it.depositedMinor,
+                                it.withdrawnMinor,
+                            )
+                        },
+                        data.holdings.map {
+                            HoldingSnapshotRow(
+                                "Lightyear",
+                                it.instrument,
+                                it.day.toString(),
+                                it.quantity.stripTrailingZeros().toPlainString(),
+                                it.valueMinor,
+                                it.costMinor,
+                            )
+                        },
+                    )
+
+                is LightyearSnapshotImport.Dividends ->
+                    dao.importDividends(
+                        data.rows.map {
+                            DividendRow(
+                                "Lightyear",
+                                it.reference,
+                                it.day.toString(),
+                                it.instrument,
+                                it.currency,
+                                it.gross.stripTrailingZeros().toPlainString(),
+                                it.withheld.stripTrailingZeros().toPlainString(),
+                                it.fee.stripTrailingZeros().toPlainString(),
+                                it.eurRate.stripTrailingZeros().toPlainString(),
+                                it.netMinor,
+                            )
+                        },
+                    )
+
+                is LightyearSnapshotImport.Portfolio ->
+                    dao.importPortfolioSnapshots(
+                        data.rows.map {
+                            PortfolioSnapshotRow(
+                                "Lightyear",
+                                it.date.toString(),
+                                it.valueMinor,
+                                it.depositedMinor,
+                                it.withdrawnMinor,
+                            )
+                        },
+                    )
+
+                is LightyearSnapshotImport.Holdings ->
+                    dao.importHoldingSnapshots(
+                        data.rows.map {
+                            HoldingSnapshotRow(
+                                "Lightyear",
+                                it.instrument,
+                                it.day.toString(),
+                                it.quantity.stripTrailingZeros().toPlainString(),
+                                it.valueMinor,
+                                it.costMinor,
+                            )
+                        },
+                    )
+            }
+        }
+
+    suspend fun AppViewModel.saveLightyearHolding(
+        instrument: String,
+        day: LocalDate,
+        quantity: BigDecimal,
+        valueMinor: Long,
+        costMinor: Long?,
+    ) = kotlinx.coroutines.withContext(ioDispatcher) {
+        val id = instrument.trim().uppercase(java.util.Locale.ROOT)
+        require(id.isNotBlank() && id.length <= 100 && !day.isAfter(LocalDate.now()))
+        require(quantity.signum() >= 0 && quantity.scale() in 0..12 && quantity.precision() <= 30)
+        require(valueMinor >= 0 && (costMinor == null || costMinor >= 0))
+        require(
+            quantity.signum() != 0 || (valueMinor == 0L && (costMinor == null || costMinor == 0L)),
+        )
+        database.get().cashDao().saveHoldingSnapshot(
+            HoldingSnapshotRow(
+                "Lightyear",
+                id,
+                day.toString(),
+                quantity.stripTrailingZeros().toPlainString(),
+                valueMinor,
+                costMinor,
+            ),
+        )
+    }
+
+    suspend fun AppViewModel.saveNetWorth(snapshot: NetWorthSnapshot, expected: NetWorthRow?) =
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            require(!snapshot.day.isAfter(LocalDate.now()))
+            database.get().cashDao().saveNetWorth(
+                NetWorthRow(
+                    snapshot.day.toString(),
+                    snapshot.bankMinor,
+                    snapshot.cashMinor,
+                    snapshot.lightyearMinor,
+                    snapshot.otherAssetsMinor,
+                    snapshot.loanMinor,
+                    snapshot.otherDebtsMinor,
+                    snapshot.fromLightyear,
+                ),
+                expected,
+            )
+        }
+
+    suspend fun AppViewModel.savePaydayPlan(plan: PaydayPlan) = kotlinx.coroutines.withContext(ioDispatcher) {
+        require(plan.balanceDay == LocalDate.now())
+        database.get().cashDao().savePaydayPlan(
+            PaydayPlanRow(
+                balanceDay = plan.balanceDay.toString(),
+                balanceMinor = plan.balanceMinor,
+                payday = plan.payday.toString(),
+            ),
+        )
+    }
+
+    suspend fun AppViewModel.addPlannedPayment(payment: PlannedPayment) =
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            require(payment.state == PaymentState.PENDING)
+            database.get().cashDao().insertPlannedPayment(
+                PlannedPaymentRow(
+                    payment.id,
+                    payment.name,
+                    payment.due.toString(),
+                    payment.amountMinor,
+                    payment.type.name,
+                    payment.state.name,
+                ),
+            )
+        }
+
+    suspend fun AppViewModel.resolvePlannedPayment(row: PlannedPaymentRow, paid: Boolean) =
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            database.get().cashDao().changePaymentState(
+                row.id,
+                row.state,
+                if (paid) "PAID" else "CANCELLED",
+            )
+        }
+
+    suspend fun AppViewModel.classify(row: BankRow, kind: MovementKind, category: SpendingCategory) {
+        val movement = BankMovement(
+            row.account,
+            LocalDate.parse(row.day),
+            row.description,
+            row.amount,
+            kind,
+            row.reference,
+            category,
+        )
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            database.get().cashDao().classifyAndResetTax(
+                row.account,
+                row.reference,
+                "${row.kind}:${row.category}",
+                movement.kind.name,
+                movement.category.name,
+            )
+        }
+    }
+
+    suspend fun AppViewModel.saveBank(rows: List<BankRow>): Int =
+        kotlinx.coroutines.withContext(ioDispatcher) { database.get().cashDao().importBank(rows) }
+
+    suspend fun AppViewModel.saveSubscription(name: String, monthlyMinor: Long) {
         val record = SubscriptionRecord(name.trim(), monthlyMinor, true)
         kotlinx.coroutines.withContext(ioDispatcher) {
             database.get().cashDao().saveSubscription(
@@ -560,15 +606,13 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    suspend fun removeSubscription(key: String) {
+    suspend fun AppViewModel.removeSubscription(key: String) {
         kotlinx.coroutines.withContext(ioDispatcher) {
             database.get().cashDao().removeSubscription(key)
         }
     }
 
-    val cashRows = flow { emitAll(database.get().cashDao().observe()) }.flowOn(ioDispatcher)
-
-    suspend fun saveCash(entry: ManualCashEntry) {
+    suspend fun AppViewModel.saveCash(entry: ManualCashEntry) {
         val movement = entry.toMovement("cash")
         kotlinx.coroutines.withContext(ioDispatcher) {
             database.get().cashDao().insert(
@@ -582,15 +626,3 @@ class AppViewModel @Inject constructor(
             )
         }
     }
-
-    private val _launch = MutableStateFlow<AppLaunch?>(null)
-    val launch: StateFlow<AppLaunch?> = _launch.asStateFlow()
-
-    fun onLaunch(launch: AppLaunch) {
-        _launch.value = launch
-    }
-
-    fun onLaunchHandled() {
-        _launch.value = null
-    }
-}
