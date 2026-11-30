@@ -67,7 +67,7 @@ internal fun LightyearFileImport(model: AppViewModel) {
                 } catch (e: Exception) {
                     message =
                         "Μη υποστηριζόμενη μορφή ή μη έγκυρα δεδομένα. " +
-                            "Δεν εισήχθη τίποτα."
+                        "Δεν εισήχθη τίποτα."
                 } finally {
                     busy = false
                 }
@@ -172,7 +172,7 @@ internal fun LightyearFileImport(model: AppViewModel) {
                         val inserted = model.importLightyearSnapshots(data)
                         message =
                             "Νέες εγγραφές: $inserted · ήδη καταχωρισμένες: " +
-                                "${lines.size - inserted}"
+                            "${lines.size - inserted}"
                         preview = null
                         if (notify &&
                             inserted > 0
@@ -184,7 +184,7 @@ internal fun LightyearFileImport(model: AppViewModel) {
                     } catch (e: Exception) {
                         message =
                             "Η εισαγωγή ακυρώθηκε. Έλεγξε αντικρουόμενες " +
-                                "αποτιμήσεις ή καταθέσεις."
+                            "αποτιμήσεις ή καταθέσεις."
                     } finally {
                         busy = false
                     }

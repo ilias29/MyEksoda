@@ -1,8 +1,8 @@
 package io.eksoda.ui
 
+import io.eksoda.core.data.di.IoDispatcher
 import io.eksoda.engine.finance.DailyMarketPrice
 import io.eksoda.engine.finance.MarketPriceHistory
-import io.eksoda.core.data.di.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -20,38 +20,38 @@ internal object TwelveDataPrices {
         apiKey: String,
         @IoDispatcher dispatcher: CoroutineDispatcher,
     ): MarketPriceHistory = withContext(dispatcher) {
-            require(symbol.matches(Regex("[A-Z0-9._-]{1,32}")))
-            require(mic.matches(Regex("[A-Z0-9]{4}")))
-            require(apiKey.matches(Regex("[A-Za-z0-9_-]{8,128}")))
-            val encoded = URLEncoder.encode(symbol, "UTF-8")
-            val uri = URI(
-                "https://api.twelvedata.com/time_series?symbol=$encoded&mic_code=$mic" +
-                    "&interval=1day&outputsize=400&adjust=splits",
-            )
-            val connection = uri.toURL().openConnection() as HttpsURLConnection
-            try {
-                connection.instanceFollowRedirects = false
-                connection.connectTimeout = CONNECT_TIMEOUT_MS
-                connection.readTimeout = READ_TIMEOUT_MS
-                connection.setRequestProperty("Authorization", "apikey $apiKey")
-                connection.setRequestProperty("Accept", "application/json")
-                check(connection.responseCode == 200) { "Price request failed" }
-                val body = connection.inputStream.bufferedReader().use { reader ->
-                    val buffer = CharArray(4096)
-                    val out = StringBuilder()
-                    while (true) {
-                        val count = reader.read(buffer)
-                        if (count < 0) break
-                        check(out.length + count <= MAX_RESPONSE_CHARS) { "Response too large" }
-                        out.append(buffer, 0, count)
-                    }
-                    out.toString()
+        require(symbol.matches(Regex("[A-Z0-9._-]{1,32}")))
+        require(mic.matches(Regex("[A-Z0-9]{4}")))
+        require(apiKey.matches(Regex("[A-Za-z0-9_-]{8,128}")))
+        val encoded = URLEncoder.encode(symbol, "UTF-8")
+        val uri = URI(
+            "https://api.twelvedata.com/time_series?symbol=$encoded&mic_code=$mic" +
+                "&interval=1day&outputsize=400&adjust=splits",
+        )
+        val connection = uri.toURL().openConnection() as HttpsURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
+            connection.readTimeout = READ_TIMEOUT_MS
+            connection.setRequestProperty("Authorization", "apikey $apiKey")
+            connection.setRequestProperty("Accept", "application/json")
+            check(connection.responseCode == 200) { "Price request failed" }
+            val body = connection.inputStream.bufferedReader().use { reader ->
+                val buffer = CharArray(4096)
+                val out = StringBuilder()
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    check(out.length + count <= MAX_RESPONSE_CHARS) { "Response too large" }
+                    out.append(buffer, 0, count)
                 }
-                parse(body, symbol, mic, LocalDate.now())
-            } finally {
-                connection.disconnect()
+                out.toString()
             }
+            parse(body, symbol, mic, LocalDate.now())
+        } finally {
+            connection.disconnect()
         }
+    }
 
     internal fun parse(
         body: String,
