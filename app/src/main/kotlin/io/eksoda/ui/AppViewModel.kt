@@ -85,7 +85,7 @@ sealed interface AppLaunch {
 class AppViewModel @Inject constructor(
     private val database: Lazy<io.eksoda.core.database.EksodaDatabase>,
     households: Lazy<HouseholdRepository>,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @IoDispatcher internal val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     val state: StateFlow<AppState> = flow { emitAll(households.get().household) }
         .map { if (it == null) AppState.ONBOARDING else AppState.READY }

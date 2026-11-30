@@ -66,7 +66,8 @@ internal fun LightyearFileImport(model: AppViewModel) {
                     throw e
                 } catch (e: Exception) {
                     message =
-                        "Μη υποστηριζόμενη μορφή ή μη έγκυρα δεδομένα. Δεν εισήχθη τίποτα."
+                        "Μη υποστηριζόμενη μορφή ή μη έγκυρα δεδομένα. " +
+                            "Δεν εισήχθη τίποτα."
                 } finally {
                     busy = false
                 }
@@ -76,16 +77,19 @@ internal fun LightyearFileImport(model: AppViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Εισαγωγή ενημερωμένου αρχείου Lightyear")
         Text(
-            "CSV UTF-8 με τις παρακάτω μορφές, όχι απευθείας το ανεπιβεβαίωτο statement συναλλαγών.",
+            "CSV UTF-8 με τις παρακάτω μορφές, όχι απευθείας το ανεπιβεβαίωτο " +
+                "statement συναλλαγών.",
         )
         Text("Χαρτοφυλάκιο: date,currency,value,deposits,withdrawals")
         Text("Θέσεις: date,currency,instrument,quantity,value,cost")
         Text(
-            "Αυτόματη αποτίμηση: date,currency,instrument,quantity,unit_price,eur_rate,deposits_eur,withdrawals_eur",
+            "Αυτόματη αποτίμηση: date,currency,instrument,quantity,unit_price, " +
+                "eur_rate,deposits_eur,withdrawals_eur",
         )
         Text("Μερίσματα: date,reference,instrument,currency,gross,withheld,fee,eur_rate")
         Text(
-            "eur_rate = ευρώ ανά μονάδα ξένου νομίσματος, από την ημερομηνία της εγγραφής. Μετρητά: CASH:EUR ή CASH:USD κλπ., unit_price=1.",
+            "eur_rate = ευρώ ανά μονάδα ξένου νομίσματος, από την ημερομηνία " +
+                "της εγγραφής. Μετρητά: CASH:EUR ή CASH:USD κλπ., unit_price=1.",
         )
         Row {
             Checkbox(notify, { enabled ->
@@ -104,7 +108,8 @@ internal fun LightyearFileImport(model: AppViewModel) {
             Text("Ειδοποίηση στο κινητό μετά από νέα εισαγωγή")
         }
         Text(
-            "Ημερομηνία YYYY-MM-DD, currency EUR. Καταθέσεις και αναλήψεις σωρευτικές, αξία μαζί με μετρητά, κόστος θέσης προαιρετικό.",
+            "Ημερομηνία YYYY-MM-DD, currency EUR. Καταθέσεις και αναλήψεις " +
+                "σωρευτικές, αξία μαζί με μετρητά, κόστος θέσης προαιρετικό.",
         )
         Button(enabled = !busy, onClick = {
             picker.launch(arrayOf("*/*"))
@@ -115,7 +120,8 @@ internal fun LightyearFileImport(model: AppViewModel) {
                 Row {
                     Checkbox(complete, { complete = it }, enabled = !busy)
                     Text(
-                        "Επιβεβαιώνω ότι κάθε ημερομηνία περιλαμβάνει ΟΛΕΣ τις θέσεις και όλα τα μετρητά, με σωστές ισοτιμίες.",
+                        "Επιβεβαιώνω ότι κάθε ημερομηνία περιλαμβάνει ΟΛΕΣ τις θέσεις " +
+                            "και όλα τα μετρητά, με σωστές ισοτιμίες.",
                     )
                 }
             }
@@ -165,7 +171,8 @@ internal fun LightyearFileImport(model: AppViewModel) {
                     try {
                         val inserted = model.importLightyearSnapshots(data)
                         message =
-                            "Νέες εγγραφές: $inserted · ήδη καταχωρισμένες: ${lines.size - inserted}"
+                            "Νέες εγγραφές: $inserted · ήδη καταχωρισμένες: " +
+                                "${lines.size - inserted}"
                         preview = null
                         if (notify &&
                             inserted > 0
@@ -176,7 +183,8 @@ internal fun LightyearFileImport(model: AppViewModel) {
                         throw e
                     } catch (e: Exception) {
                         message =
-                            "Η εισαγωγή ακυρώθηκε. Έλεγξε αντικρουόμενες αποτιμήσεις ή καταθέσεις."
+                            "Η εισαγωγή ακυρώθηκε. Έλεγξε αντικρουόμενες " +
+                                "αποτιμήσεις ή καταθέσεις."
                     } finally {
                         busy = false
                     }
@@ -185,7 +193,9 @@ internal fun LightyearFileImport(model: AppViewModel) {
             TextButton(enabled = !busy, onClick = { preview = null }) { Text("Ακύρωση") }
         }
         Text(
-            "Οι ίδιες εγγραφές παραλείπονται. Διαφορετική τιμή για υπάρχουσα ημερομηνία/τίτλο απαιτεί χειροκίνητη διόρθωση. Δεν ανεβαίνει κανένα αρχείο σε διακομιστή.",
+            "Οι ίδιες εγγραφές παραλείπονται. Διαφορετική τιμή για υπάρχουσα " +
+                "ημερομηνία/τίτλο απαιτεί χειροκίνητη διόρθωση. Δεν ανεβαίνει " +
+                "κανένα αρχείο σε διακομιστή.",
         )
     }
 }

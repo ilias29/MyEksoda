@@ -2,7 +2,8 @@ package io.eksoda.ui
 
 import io.eksoda.engine.finance.DailyMarketPrice
 import io.eksoda.engine.finance.MarketPriceHistory
-import kotlinx.coroutines.Dispatchers
+import io.eksoda.core.data.di.IoDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.math.BigDecimal
@@ -13,8 +14,12 @@ import javax.net.ssl.HttpsURLConnection
 
 /** Only the chosen public ticker, exchange and API credential leave the phone. */
 internal object TwelveDataPrices {
-    suspend fun fetch(symbol: String, mic: String, apiKey: String): MarketPriceHistory =
-        withContext(Dispatchers.IO) {
+    suspend fun fetch(
+        symbol: String,
+        mic: String,
+        apiKey: String,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+    ): MarketPriceHistory = withContext(dispatcher) {
             require(symbol.matches(Regex("[A-Z0-9._-]{1,32}")))
             require(mic.matches(Regex("[A-Z0-9]{4}")))
             require(apiKey.matches(Regex("[A-Za-z0-9_-]{8,128}")))

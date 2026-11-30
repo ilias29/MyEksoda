@@ -92,7 +92,8 @@ internal fun BankImportForm(model: AppViewModel) {
                     if (problem != null) {
                         message = "Έλεγξε την εγγραφή " + problem.line
                     } else if (result.movements.any { it.sourceId == null }) {
-                        message = "Απαιτείται αναγνωριστικό τράπεζας σε κάθε εγγραφή."
+                        message = "Απαιτείται αναγνωριστικό τράπεζας " +
+                            "σε κάθε εγγραφή."
                     } else {
                         preview = result.movements.map {
                             BankRow(
@@ -110,7 +111,8 @@ internal fun BankImportForm(model: AppViewModel) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    message = "Έλεγξε τη μορφή CSV/XLS/XLSX, τις στήλες και το μέγεθος του αρχείου."
+                    message = "Έλεγξε τη μορφή CSV/XLS/XLSX, τις στήλες " +
+                        "και το μέγεθος του αρχείου."
                 } finally {
                     busy = false
                 }
@@ -144,7 +146,8 @@ internal fun BankImportForm(model: AppViewModel) {
         preview = emptyList()
     }, enabled = !busy, label = { Text("Όνομα λογαριασμού") })
     Text(
-        "CSV UTF-8 ή Excel (XLS/XLSX) ενός φύλλου, με επικεφαλίδες και τιμές χωρίς τύπους. Δώσε τις θέσεις των στηλών ξεκινώντας από το 1.",
+        "CSV UTF-8 ή Excel (XLS/XLSX) ενός φύλλου, με επικεφαλίδες " +
+            "και τιμές χωρίς τύπους. Δώσε τις θέσεις των στηλών ξεκινώντας από το 1.",
     )
     OutlinedTextField(
         columns,
@@ -187,7 +190,8 @@ internal fun BankImportForm(model: AppViewModel) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    message = "Η εισαγωγή ακυρώθηκε. Έλεγξε για αντικρουόμενους κωδικούς."
+                    message = "Η εισαγωγή ακυρώθηκε. Έλεγξε για " +
+                        "αντικρουόμενους κωδικούς."
                 } finally {
                     busy = false
                 }

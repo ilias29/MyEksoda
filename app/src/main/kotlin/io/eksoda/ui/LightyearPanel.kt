@@ -58,7 +58,7 @@ internal fun LightyearPanel(model: AppViewModel) {
                 },
             )
         }
-        if (showOptionalMarket) MarketPricePanel()
+        if (showOptionalMarket) MarketPricePanel(model)
         val result = state
         val data = result?.getOrNull()
         when {

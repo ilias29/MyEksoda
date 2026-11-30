@@ -122,9 +122,9 @@ internal fun TaxSpendingPanel(model: AppViewModel) {
                     }
                     if (!editing) {
                         TextButton(enabled = !busy, onClick = {
-                            income =
-                                plan?.let { BigDecimal.valueOf(it.incomeMinor, 2).toPlainString() }
-                                    ?: ""
+                            income = plan?.let {
+                                BigDecimal.valueOf(it.incomeMinor, 2).toPlainString()
+                            }.orEmpty()
                             mode = plan?.mode ?: TaxTargetMode.STANDARD
                             cap = plan?.specialCap ?: false
                             editing = true

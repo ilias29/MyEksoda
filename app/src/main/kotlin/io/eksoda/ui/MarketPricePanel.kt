@@ -27,7 +27,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun MarketPricePanel() {
+internal fun MarketPricePanel(model: AppViewModel) {
     var symbol by remember { mutableStateOf("") }
     var mic by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
@@ -46,6 +46,7 @@ internal fun MarketPricePanel() {
                         symbol.trim().uppercase(Locale.ROOT),
                         mic.trim().uppercase(Locale.ROOT),
                         apiKey.trim(),
+                        model.ioDispatcher,
                     )
                     fetchedAt = Instant.now()
                     error = false

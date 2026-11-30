@@ -93,14 +93,18 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
             item {
                 Text("Μετρητά", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Καταχώρισε μόνο πραγματικά έσοδα και έξοδα, όχι αναλήψεις ή καταθέσεις μεταξύ δικών σου λογαριασμών.",
+                    "Καταχώρισε μόνο πραγματικά έσοδα και έξοδα, όχι αναλήψεις " +
+                        "ή καταθέσεις μεταξύ δικών σου λογαριασμών.",
                 )
                 val income = rows.filter {
                     it.amountMinor > 0
                 }.fold(BigDecimal.ZERO) { total, row ->
                     total + BigDecimal.valueOf(row.amountMinor, 2)
                 }
-                Text("Σύνολο εσόδων μετρητών (όλες οι ημερομηνίες)   €" + income.toPlainString())
+                Text(
+                    "Σύνολο εσόδων μετρητών (όλες οι ημερομηνίες)   €" +
+                        income.toPlainString(),
+                )
                 Box {
                     TextButton(onClick = { expanded = true }) { Text(labels[choice]) }
                     DropdownMenu(expanded, { expanded = false }) {
@@ -141,7 +145,8 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                         )
                     }.getOrNull()
                     if (entry == null) {
-                        message = "Έλεγξε την ημερομηνία, το θετικό ποσό και την περιγραφή."
+                        message = "Έλεγξε την ημερομηνία, το θετικό ποσό " +
+                            "και την περιγραφή."
                     } else {
                         busy = true
                         scope.launch {
