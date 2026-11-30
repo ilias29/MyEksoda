@@ -107,9 +107,11 @@ internal fun ReceiptMatchPanel(model: AppViewModel) {
                         model = model,
                         match = pendingMatch.first,
                         linked = pendingMatch.second,
-                        onMessage = { message = it },
-                        onComplete = { pending = null },
-                        onBusyChanged = { busy = it },
+                        callbacks = ReceiptMatchActionCallbacks(
+                            onMessage = { message = it },
+                            onComplete = { pending = null },
+                            onBusyChanged = { busy = it },
+                        ),
                     )
                 },
                 onCancel = { pending = null },
@@ -146,32 +148,36 @@ private fun ReceiptMatchDialog(
     )
 }
 
+private data class ReceiptMatchActionCallbacks(
+    val onMessage: (String) -> Unit,
+    val onComplete: () -> Unit,
+    val onBusyChanged: (Boolean) -> Unit,
+)
+
 private fun launchReceiptMatchAction(
     scope: kotlinx.coroutines.CoroutineScope,
     model: AppViewModel,
     match: ReceiptBankMatch,
     linked: Boolean,
-    onMessage: (String) -> Unit,
-    onComplete: () -> Unit,
-    onBusyChanged: (Boolean) -> Unit,
+    callbacks: ReceiptMatchActionCallbacks,
 ) {
     scope.launch {
         try {
             if (linked) model.unlinkReceipt(match) else model.linkReceipt(match)
-            onMessage(if (linked) "Αποσυνδέθηκε." else "Συνδέθηκε.")
-            onComplete()
+            callbacks.onMessage(if (linked) "Αποσυνδέθηκε." else "Συνδέθηκε.")
+            callbacks.onComplete()
         } catch (e: CancellationException) {
             throw e
         } catch (e: IllegalArgumentException) {
-            onMessage(
+            callbacks.onMessage(
                 uiFailure(
                     "Η αλλαγή απέτυχε. Η κίνηση ίσως έχει αλλάξει ή συνδεθεί αλλού.",
                     e,
                 ),
             )
-            onComplete()
+            callbacks.onComplete()
         } finally {
-            onBusyChanged(false)
+            callbacks.onBusyChanged(false)
         }
     }
 }
