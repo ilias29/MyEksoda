@@ -114,8 +114,10 @@ internal fun MarketPricePanel(model: AppViewModel) {
             if (!active) apiKey = ""
         }) { Text(if (active) "Διακοπή παρακολούθησης" else "Έναρξη παρακολούθησης") }
         if (active) {
-            Text("Ενημέρωση κατά την έναρξη και ανά 6 ώρες όσο παραμένει " +
-                "ανοιχτή η ενότητα.")
+            Text(
+                "Ενημέρωση κατά την έναρξη και ανά 6 ώρες όσο παραμένει " +
+                    "ανοιχτή η ενότητα.",
+            )
             TextButton(enabled = !loading, onClick = { refresh++ }) { Text("Ανανέωση τώρα") }
         }
         if (loading) Text("Ανάκτηση τιμών…")
