@@ -73,12 +73,30 @@ internal fun ReviewedReceiptDialog(
                 distinct = distinct,
                 error = error,
                 busy = busy,
-                onText = { text = it; reset() },
-                onMerchant = { merchant = it; reset() },
-                onVat = { vat = it; reset() },
-                onDate = { date = it; reset() },
-                onNumber = { number = it; reset() },
-                onMark = { mark = it; reset() },
+                onText = {
+                    text = it
+                    reset()
+                },
+                onMerchant = {
+                    merchant = it
+                    reset()
+                },
+                onVat = {
+                    vat = it
+                    reset()
+                },
+                onDate = {
+                    date = it
+                    reset()
+                },
+                onNumber = {
+                    number = it
+                    reset()
+                },
+                onMark = {
+                    mark = it
+                    reset()
+                },
                 onPayment = {
                     payment = when (payment) {
                         PaymentMethod.UNKNOWN -> PaymentMethod.CASH
@@ -248,9 +266,11 @@ private fun ReviewedReceiptConfirmButton(
             onError(false)
             scope.launch {
                 val result = runCatching { save(input) }
-                    .also { it.exceptionOrNull()?.let { exception ->
-                        if (exception is CancellationException) throw exception
-                    } }
+                    .also {
+                        it.exceptionOrNull()?.let { exception ->
+                            if (exception is CancellationException) throw exception
+                        }
+                    }
                 result.onSuccess { saved ->
                     when (saved) {
                         is ReviewedReceiptResult.Saved -> onSaved(saved.id)
