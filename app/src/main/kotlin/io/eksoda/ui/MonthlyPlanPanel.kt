@@ -125,7 +125,6 @@ private fun planAmount(value: String): Long =
 private fun planEuro(minor: BigDecimal): String =
     minor.movePointLeft(2).toPlainString().replace('.', ',') + " €"
 
-
 @Composable
 private fun MonthlyPlanDetails(
     month: YearMonth,
@@ -133,7 +132,6 @@ private fun MonthlyPlanDetails(
     plan: MonthlyPlan,
     actual: MonthlyOverview,
 ) {
-
     val progress = MonthlyPlanning.evaluate(month, today, plan, actual)
     Text("Όριο εξόδων: " + planEuro(BigDecimal.valueOf(plan.spendingLimitMinor)))
     Text(
@@ -188,6 +186,4 @@ private fun MonthlyPlanDetails(
             "πλάνου, όχι σε μελλοντικές χρεώσεις ή ημερομηνία μισθού.",
         style = MaterialTheme.typography.bodySmall,
     )
-
-
 }
