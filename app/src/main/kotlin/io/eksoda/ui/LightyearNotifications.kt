@@ -12,7 +12,7 @@ import androidx.core.content.ContextCompat
 /** Only called after a successful, user-confirmed local import. No amounts on lock screen. */
 internal object LightyearNotifications {
     fun imported(context: Context) {
-        if (Build.VERSION.SDK_INT >= 33 &&
+        if (Build.VERSION.SDK_INT >= ANDROID_13 &&
             ContextCompat.checkSelfPermission(
                 context,
                 android.Manifest.permission.POST_NOTIFICATIONS,
@@ -24,7 +24,7 @@ internal object LightyearNotifications {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
         val channel = "lightyear_imports"
-        if (Build.VERSION.SDK_INT >= 26) {
+        if (Build.VERSION.SDK_INT >= ANDROID_8) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(
                     channel,
@@ -34,7 +34,7 @@ internal object LightyearNotifications {
             )
         }
         manager.notify(
-            52117,
+            NOTIFICATION_ID,
             NotificationCompat.Builder(context, channel)
                 .setSmallIcon(android.R.drawable.stat_notify_more)
                 .setContentTitle("MyEksoda · Lightyear")
@@ -44,4 +44,8 @@ internal object LightyearNotifications {
                 .build(),
         )
     }
+
+    private const val ANDROID_8 = 26
+    private const val ANDROID_13 = 33
+    private const val NOTIFICATION_ID = 52117
 }

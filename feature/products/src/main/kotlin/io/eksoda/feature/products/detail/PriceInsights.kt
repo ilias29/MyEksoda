@@ -128,7 +128,7 @@ internal fun observedPriceChange(priced: List<PriceEntry>): ObservedPriceChange?
     return ObservedPriceChange(
         oldest,
         latest,
-        (lastPrice - firstPrice).multiply(BigDecimal(100))
+        (lastPrice - firstPrice).multiply(BigDecimal("100"))
             .divide(firstPrice, 2, RoundingMode.HALF_UP),
     )
 }

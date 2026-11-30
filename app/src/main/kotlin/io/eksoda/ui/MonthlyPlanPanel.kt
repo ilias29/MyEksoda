@@ -113,19 +113,15 @@ internal fun MonthlyPlanPanel(
                 }
                 if (!editing) {
                     TextButton(onClick = {
-                        limit =
-                            plan?.let {
-                                BigDecimal.valueOf(it.spendingLimitMinor, 2).toPlainString()
-                            }
-                                ?: ""
-                        income =
-                            plan?.let {
-                                BigDecimal.valueOf(it.expectedIncomeMinor, 2).toPlainString()
-                            }
-                                ?: ""
-                        goal =
-                            plan?.let { BigDecimal.valueOf(it.savingsGoalMinor, 2).toPlainString() }
-                                ?: ""
+                        limit = plan?.let {
+                            BigDecimal.valueOf(it.spendingLimitMinor, 2).toPlainString()
+                        }.orEmpty()
+                        income = plan?.let {
+                            BigDecimal.valueOf(it.expectedIncomeMinor, 2).toPlainString()
+                        }.orEmpty()
+                        goal = plan?.let {
+                            BigDecimal.valueOf(it.savingsGoalMinor, 2).toPlainString()
+                        }.orEmpty()
                         editing = true
                     }) { Text(if (plan == null) "Ορισμός πλάνου" else "Αλλαγή πλάνου") }
                 } else {

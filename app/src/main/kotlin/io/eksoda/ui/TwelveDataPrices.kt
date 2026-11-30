@@ -26,8 +26,8 @@ internal object TwelveDataPrices {
             val connection = uri.toURL().openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
-                connection.connectTimeout = 10_000
-                connection.readTimeout = 15_000
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = READ_TIMEOUT_MS
                 connection.setRequestProperty("Authorization", "apikey $apiKey")
                 connection.setRequestProperty("Accept", "application/json")
                 check(connection.responseCode == 200) { "Price request failed" }
@@ -37,7 +37,7 @@ internal object TwelveDataPrices {
                     while (true) {
                         val count = reader.read(buffer)
                         if (count < 0) break
-                        check(out.length + count <= 1_000_000) { "Response too large" }
+                        check(out.length + count <= MAX_RESPONSE_CHARS) { "Response too large" }
                         out.append(buffer, 0, count)
                     }
                     out.toString()
@@ -63,7 +63,7 @@ internal object TwelveDataPrices {
         // Do not uppercase GBp/GBX into GBP: pence are not pounds.
         check(currency.matches(Regex("[A-Z]{3}")) && currency != "GBX")
         val values = root.getJSONArray("values")
-        check(values.length() in 1..400)
+        check(values.length() in 1..MAX_DAILY_VALUES)
         val prices = (0 until values.length()).map { index ->
             val value = values.getJSONObject(index)
             val day = LocalDate.parse(value.getString("datetime"))
@@ -72,4 +72,9 @@ internal object TwelveDataPrices {
         }
         return MarketPriceHistory(currency, prices)
     }
+
+    private const val CONNECT_TIMEOUT_MS = 10_000
+    private const val READ_TIMEOUT_MS = 15_000
+    private const val MAX_RESPONSE_CHARS = 1_000_000
+    private const val MAX_DAILY_VALUES = 400
 }

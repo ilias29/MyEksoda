@@ -13,36 +13,40 @@ internal object ReceiptOcr {
         val root = File(context.filesDir, "receipt_ocr_4_1")
         val dir = File(root, "tessdata")
         check(dir.isDirectory || dir.mkdirs())
-        for (language in listOf("ell", "eng")) {
-            val name = "$language.traineddata"
-            val target = File(dir, name)
-            if (!target.isFile || target.length() == 0L) {
-                val temp = File.createTempFile(language, ".part", dir)
-                try {
-                    context.assets.open("tessdata/$name").use { input ->
-                        temp.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    check(temp.length() > 0)
-                    check(temp.renameTo(target))
-                } finally {
-                    temp.delete()
-                }
-            }
-        }
+        listOf("ell", "eng").forEach { language -> copyLanguageData(context, dir, language) }
         val bitmap = load(context, uri) ?: return null
+        return recognize(root, bitmap)
+    }
+
+    private fun copyLanguageData(context: Context, dir: File, language: String) {
+        val name = "$language.traineddata"
+        val target = File(dir, name)
+        if (target.isFile && target.length() > 0L) return
+        val temp = File.createTempFile(language, ".part", dir)
         try {
-            val tess = TessBaseAPI()
+            context.assets.open("tessdata/$name").use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            }
+            check(temp.length() > 0)
+            check(temp.renameTo(target))
+        } finally {
+            temp.delete()
+        }
+    }
+
+    private fun recognize(root: File, bitmap: Bitmap): String? = try {
+        TessBaseAPI().let { tess ->
             try {
                 check(tess.init(root.absolutePath, "ell+eng"))
                 tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
                 tess.setImage(bitmap)
-                return tess.getUTF8Text()?.trim()?.takeIf { it.isNotBlank() }
+                tess.getUTF8Text()?.trim()?.takeIf { it.isNotBlank() }
             } finally {
                 tess.recycle()
             }
-        } finally {
-            bitmap.recycle()
         }
+    } finally {
+        bitmap.recycle()
     }
 
     private fun load(context: Context, uri: Uri): Bitmap? {
@@ -51,7 +55,7 @@ internal object ReceiptOcr {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 4096) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_IMAGE_EDGE) sample *= 2
         return resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(
                 it,
@@ -63,4 +67,6 @@ internal object ReceiptOcr {
             )
         }
     }
+
+    private const val MAX_IMAGE_EDGE = 4096
 }

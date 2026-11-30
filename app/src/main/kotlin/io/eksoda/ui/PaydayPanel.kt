@@ -141,8 +141,7 @@ internal fun PaydayPanel(model: AppViewModel) {
                             balance =
                                 stored?.let {
                                     BigDecimal.valueOf(it.balanceMinor, 2).toPlainString()
-                                }
-                                    ?: ""
+                                }.orEmpty()
                             payday = stored?.payday ?: ""
                         }
                     }) { Text("Ενημέρωση σημερινού υπολοίπου / μισθοδοσίας") }
