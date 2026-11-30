@@ -1,5 +1,6 @@
 package io.eksoda.ui
 
+import io.eksoda.core.database.entity.MonthlyMovementRow
 import io.eksoda.core.database.entity.NetWorthRow
 import io.eksoda.core.database.entity.PaydayPlanRow
 import io.eksoda.core.database.entity.PlannedPaymentRow
@@ -76,7 +77,7 @@ private fun buildFinanceAdvice(
     )
 }
 
-private fun List<io.eksoda.core.database.entity.MonthlyMovementRow>.toLedgerEntries() = map { row ->
+private fun List<MonthlyMovementRow>.toLedgerEntries() = map { row ->
     LedgerEntry(
         FinanceSource.valueOf(row.source),
         BankMovement(
