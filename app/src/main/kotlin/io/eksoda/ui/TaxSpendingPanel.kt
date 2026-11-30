@@ -153,7 +153,7 @@ internal fun TaxSpendingPanel(model: AppViewModel) {
                             Checkbox(cap, { cap = it }, enabled = !busy)
                             Text(
                                 "Ειδικό πλαφόν 5.000 € (κατασχεμένοι λογαριασμοί, όπου " +
-                                "εφαρμόζεται)",
+                                    "εφαρμόζεται)",
                             )
                         }
                         Button(enabled = !busy, onClick = {
