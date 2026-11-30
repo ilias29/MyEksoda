@@ -109,24 +109,13 @@ class ScanViewModel @Inject constructor(
         _state.update { it.copy(readingPhoto = true, recognizedText = null) }
         viewModelScope.launch {
             var recognized: String? = null
-            val text = try {
-                val qr = photoDecoder.decode(uri)
-                if (qr == null) {
-                    recognized = try {
-                        photoDecoder.readText(uri)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        null
-                    } catch (e: LinkageError) {
-                        null
-                    }
+            var text: String? = null
+            try {
+                val decoded = cancellableRunCatching { photoDecoder.decode(uri) }
+                if (decoded.getOrNull() == null) {
+                    recognized = cancellableRunCatching { photoDecoder.readText(uri) }.getOrNull()
                 }
-                qr
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
+                text = decoded.getOrNull()
             } finally {
                 if (temporaryCapture) photoDecoder.discardCapture(uri)
                 _state.update { it.copy(readingPhoto = false) }
@@ -170,6 +159,13 @@ class ScanViewModel @Inject constructor(
     private fun show(feedback: ImportFeedback) {
         _state.update { it.copy(feedback = feedback) }
     }
+
+    private suspend fun <T> cancellableRunCatching(block: suspend () -> T): Result<T> =
+        runCatching { block() }.also { result ->
+            result.exceptionOrNull()?.let { exception ->
+                if (exception is CancellationException) throw exception
+            }
+        }
 
     private companion object {
         const val INVALID_URL = "invalid_url"

@@ -77,6 +77,7 @@ import io.eksoda.core.designsystem.theme.EksodaTheme
 import kotlinx.coroutines.delay
 import zxingcpp.BarcodeReader
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.Executors
 
 @Composable
@@ -107,6 +108,7 @@ fun ScanRoute(
     val context = LocalContext.current
     var pendingCapture by rememberSaveable { mutableStateOf<String?>(null) }
     var captureFailed by rememberSaveable { mutableStateOf(false) }
+    var captureFailureDetail by rememberSaveable { mutableStateOf("") }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val uri = pendingCapture?.let(Uri::parse)
         pendingCapture = null
@@ -141,10 +143,16 @@ fun ScanRoute(
                     )
                     pendingCapture = uri.toString()
                     camera.launch(uri)
-                } catch (e: Exception) {
+                } catch (e: IOException) {
                     file?.delete()
                     pendingCapture = null
                     captureFailed = true
+                    captureFailureDetail = e.localizedMessage.orEmpty()
+                } catch (e: IllegalArgumentException) {
+                    file?.delete()
+                    pendingCapture = null
+                    captureFailed = true
+                    captureFailureDetail = e.localizedMessage.orEmpty()
                 }
             }
         },
@@ -158,9 +166,11 @@ fun ScanRoute(
         AlertDialog(
             onDismissRequest = { captureFailed = false },
             title = { Text(stringResource(R.string.scan_capture_failed)) },
+            text = { if (captureFailureDetail.isNotBlank()) Text(captureFailureDetail) },
             confirmButton = {
                 TextButton(onClick = {
                     captureFailed = false
+                    captureFailureDetail = ""
                 }) { Text(stringResource(R.string.ok)) }
             },
         )

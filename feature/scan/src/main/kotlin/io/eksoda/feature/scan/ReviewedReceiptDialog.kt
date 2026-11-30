@@ -60,147 +60,55 @@ internal fun ReviewedReceiptDialog(
         onDismissRequest = { if (!busy) onClose() },
         title = { Text("Έλεγχος απόδειξης OCR") },
         text = {
-            Column(
-                Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    "Απόδειξη αγοράς σε ευρώ. Έλεγξε κάθε γραμμή και μη συμπεριλάβεις στοιχεία κάρτας ή προσωπικά στοιχεία.",
-                )
-                OutlinedTextField(
-                    text,
-                    {
-                        text = it
-                        reset()
-                    },
-                    enabled = !busy,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Κείμενο") },
-                )
-                ReceiptTextReview(text)
-                OutlinedTextField(
-                    merchant,
-                    {
-                        merchant = it
-                        reset()
-                    },
-                    enabled = !busy,
-                    label = { Text("Επωνυμία καταστήματος") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    vat,
-                    {
-                        vat = it
-                        reset()
-                    },
-                    enabled = !busy,
-                    label = { Text("ΑΦΜ καταστήματος (9 ψηφία)") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    date,
-                    {
-                        date = it
-                        reset()
-                    },
-                    enabled = !busy,
-                    label = { Text("Ημερομηνία ΕΕΕΕ-ΜΜ-ΗΗ") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    number,
-                    {
-                        number = it
-                        reset()
-                    },
-                    enabled = !busy,
-                    label = { Text("Σειρά και αριθμός απόδειξης") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    mark,
-                    {
-                        mark = it
-                        reset()
-                    },
-                    enabled = !busy,
-                    label = { Text("MARK (αν αναγράφεται)") },
-                    singleLine = true,
-                )
-                val method = when (payment) {
-                    PaymentMethod.CASH -> "Μετρητά"
-                    PaymentMethod.CARD -> "Κάρτα"
-                    else -> "Άγνωστος"
-                }
-                TextButton(enabled = !busy, onClick = {
+            ReviewedReceiptContent(
+                text = text,
+                merchant = merchant,
+                vat = vat,
+                date = date,
+                number = number,
+                mark = mark,
+                payment = payment,
+                checked = checked,
+                possible = possible,
+                distinct = distinct,
+                error = error,
+                busy = busy,
+                onText = { text = it; reset() },
+                onMerchant = { merchant = it; reset() },
+                onVat = { vat = it; reset() },
+                onDate = { date = it; reset() },
+                onNumber = { number = it; reset() },
+                onMark = { mark = it; reset() },
+                onPayment = {
                     payment = when (payment) {
                         PaymentMethod.UNKNOWN -> PaymentMethod.CASH
                         PaymentMethod.CASH -> PaymentMethod.CARD
                         else -> PaymentMethod.UNKNOWN
                     }
                     reset()
-                }) { Text("Τρόπος πληρωμής: $method · αλλαγή") }
-                Text("Επιβεβαιώνω ότι όλα τα είδη και τα ποσά συμφωνούν με τη φωτογραφία.")
-                Checkbox(checked, { checked = it }, enabled = !busy)
-                if (possible) {
-                    Text(
-                        "Υπάρχει απόδειξη του ίδιου καταστήματος με ίδια ημερομηνία και ποσό. Συνέχισε μόνο αν είναι διαφορετική αγορά.",
-                    )
-                    Checkbox(distinct, { distinct = it }, enabled = !busy)
-                    Text("Επιβεβαιώνω ότι είναι διαφορετική απόδειξη.")
-                }
-                if (error) {
-                    Text(
-                        "Δεν αποθηκεύτηκε. Έλεγξε ΑΦΜ, ημερομηνία, αριθμό και ποσά ή πιθανή σύγκρουση MARK.",
-                    )
-                }
-                Text(
-                    "Δεν δημιουργείται τραπεζική ή ταμειακή κίνηση. Η αντιστοίχιση πληρωμής θα γίνει χωριστά.",
-                )
-            }
+                },
+                onChecked = { checked = it },
+                onDistinct = { distinct = it },
+            )
         },
         confirmButton = {
-            if (save != null) {
-                Button(
-                    enabled = !busy && checked && parsed.reconciles && (!possible || distinct),
-                    onClick = {
-                        val day = runCatching { LocalDate.parse(date) }.getOrNull()
-                        if (day == null) {
-                            error = true
-                        } else {
-                            val input =
-                                ReviewedReceiptInput(
-                                    text,
-                                    merchant,
-                                    vat,
-                                    day,
-                                    number,
-                                    mark,
-                                    payment,
-                                    distinct,
-                                )
-                            busy = true
-                            error = false
-                            scope.launch {
-                                try {
-                                    when (val result = save(input)) {
-                                        is ReviewedReceiptResult.Saved -> onSaved(result.id)
-                                        ReviewedReceiptResult.PossibleDuplicate -> possible = true
-                                    }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    error = true
-                                } finally {
-                                    busy = false
-                                }
-                            }
-                        }
-                    },
-                ) { Text("Αποθήκευση απόδειξης") }
-            }
+            ReviewedReceiptConfirmButton(
+                save = save,
+                enabled = !busy && checked && parsed.reconciles && (!possible || distinct),
+                text = text,
+                merchant = merchant,
+                vat = vat,
+                date = date,
+                number = number,
+                mark = mark,
+                payment = payment,
+                distinct = distinct,
+                scope = scope,
+                onBusy = { busy = it },
+                onError = { error = it },
+                onPossibleDuplicate = { possible = true },
+                onSaved = onSaved,
+            )
         },
         dismissButton = {
             TextButton(enabled = !busy, onClick = onClose) {
@@ -208,4 +116,149 @@ internal fun ReviewedReceiptDialog(
             }
         },
     )
+}
+
+@Composable
+private fun ReviewedReceiptContent(
+    text: String,
+    merchant: String,
+    vat: String,
+    date: String,
+    number: String,
+    mark: String,
+    payment: PaymentMethod,
+    checked: Boolean,
+    possible: Boolean,
+    distinct: Boolean,
+    error: Boolean,
+    busy: Boolean,
+    onText: (String) -> Unit,
+    onMerchant: (String) -> Unit,
+    onVat: (String) -> Unit,
+    onDate: (String) -> Unit,
+    onNumber: (String) -> Unit,
+    onMark: (String) -> Unit,
+    onPayment: () -> Unit,
+    onChecked: (Boolean) -> Unit,
+    onDistinct: (Boolean) -> Unit,
+) {
+    val method = when (payment) {
+        PaymentMethod.CASH -> "Μετρητά"
+        PaymentMethod.CARD -> "Κάρτα"
+        else -> "Άγνωστος"
+    }
+    Column(
+        Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            "Απόδειξη αγοράς σε ευρώ. Έλεγξε κάθε γραμμή και μη συμπεριλάβεις " +
+                "στοιχεία κάρτας ή προσωπικά στοιχεία.",
+        )
+        ReviewedTextField(text, busy, onText, 5, "Κείμενο")
+        ReceiptTextReview(text)
+        ReviewedTextField(merchant, busy, onMerchant, label = "Επωνυμία καταστήματος")
+        ReviewedTextField(vat, busy, onVat, label = "ΑΦΜ καταστήματος (9 ψηφία)")
+        ReviewedTextField(date, busy, onDate, label = "Ημερομηνία ΕΕΕΕ-ΜΜ-ΗΗ")
+        ReviewedTextField(number, busy, onNumber, label = "Σειρά και αριθμός απόδειξης")
+        ReviewedTextField(mark, busy, onMark, label = "MARK (αν αναγράφεται)")
+        TextButton(enabled = !busy, onClick = onPayment) {
+            Text("Τρόπος πληρωμής: $method · αλλαγή")
+        }
+        Text("Επιβεβαιώνω ότι όλα τα είδη και τα ποσά συμφωνούν με τη φωτογραφία.")
+        Checkbox(checked, onChecked, enabled = !busy)
+        if (possible) {
+            Text(
+                "Υπάρχει απόδειξη του ίδιου καταστήματος με ίδια ημερομηνία και ποσό. " +
+                    "Συνέχισε μόνο αν είναι διαφορετική αγορά.",
+            )
+            Checkbox(distinct, onDistinct, enabled = !busy)
+            Text("Επιβεβαιώνω ότι είναι διαφορετική απόδειξη.")
+        }
+        if (error) {
+            Text(
+                "Δεν αποθηκεύτηκε. Έλεγξε ΑΦΜ, ημερομηνία, αριθμό και ποσά ή πιθανή " +
+                    "σύγκρουση MARK.",
+            )
+        }
+        Text(
+            "Δεν δημιουργείται τραπεζική ή ταμειακή κίνηση. Η αντιστοίχιση πληρωμής " +
+                "θα γίνει χωριστά.",
+        )
+    }
+}
+
+@Composable
+private fun ReviewedTextField(
+    value: String,
+    busy: Boolean,
+    onValueChange: (String) -> Unit,
+    maxLines: Int = 1,
+    label: String,
+) {
+    OutlinedTextField(
+        value,
+        onValueChange,
+        enabled = !busy,
+        maxLines = maxLines,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        singleLine = maxLines == 1,
+    )
+}
+
+@Composable
+private fun ReviewedReceiptConfirmButton(
+    save: (suspend (ReviewedReceiptInput) -> ReviewedReceiptResult)?,
+    enabled: Boolean,
+    text: String,
+    merchant: String,
+    vat: String,
+    date: String,
+    number: String,
+    mark: String,
+    payment: PaymentMethod,
+    distinct: Boolean,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onBusy: (Boolean) -> Unit,
+    onError: (Boolean) -> Unit,
+    onPossibleDuplicate: () -> Unit,
+    onSaved: (String) -> Unit,
+) {
+    if (save == null) return
+    Button(
+        enabled = enabled,
+        onClick = {
+            val day = runCatching { LocalDate.parse(date) }.getOrNull()
+            if (day == null) {
+                onError(true)
+                return@Button
+            }
+            val input = ReviewedReceiptInput(
+                text,
+                merchant,
+                vat,
+                day,
+                number,
+                mark,
+                payment,
+                distinct,
+            )
+            onBusy(true)
+            onError(false)
+            scope.launch {
+                val result = runCatching { save(input) }
+                    .also { it.exceptionOrNull()?.let { exception ->
+                        if (exception is CancellationException) throw exception
+                    } }
+                result.onSuccess { saved ->
+                    when (saved) {
+                        is ReviewedReceiptResult.Saved -> onSaved(saved.id)
+                        ReviewedReceiptResult.PossibleDuplicate -> onPossibleDuplicate()
+                    }
+                }.onFailure { onError(true) }
+                onBusy(false)
+            }
+        },
+    ) { Text("Αποθήκευση απόδειξης") }
 }
