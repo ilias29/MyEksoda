@@ -1,6 +1,6 @@
 package io.eksoda.ui
 
-import io.eksoda.core.database.entity.MonthlyMovementRow
+import io.eksoda.core.database.dao.MonthlyMovementRow
 import io.eksoda.core.database.entity.NetWorthRow
 import io.eksoda.core.database.entity.PaydayPlanRow
 import io.eksoda.core.database.entity.PlannedPaymentRow
