@@ -95,43 +95,84 @@ internal fun ReceiptMatchPanel(model: AppViewModel) {
             }
             Text(message)
         }
-        pending?.let { (match, linked) ->
-            AlertDialog(
-                onDismissRequest = { if (!busy) pending = null },
-                title = { Text(if (linked) "Αφαίρεση σύνδεσης;" else "Είναι η ίδια αγορά;") },
-                text = {
-                    Text(
-                        match.merchant + " · " + match.receiptDay + "\n" +
-                            match.account + " · " + match.bankDay + " · " + match.description +
-                            "\nΗ σύνδεση δεν δημιουργεί νέα οικονομική κίνηση.",
+        pending?.let { pendingMatch ->
+            ReceiptMatchDialog(
+                pending = pendingMatch,
+                busy = busy,
+                onDismiss = { if (!busy) pending = null },
+                onConfirm = {
+                    busy = true
+                    launchReceiptMatchAction(
+                        scope = scope,
+                        model = model,
+                        match = pendingMatch.first,
+                        linked = pendingMatch.second,
+                        onMessage = { message = it },
+                        onComplete = { pending = null },
+                        onBusyChanged = { busy = it },
                     )
                 },
-                confirmButton = {
-                    TextButton(enabled = !busy, onClick = {
-                        busy = true
-                        scope.launch {
-                            try {
-                                if (linked) model.unlinkReceipt(match) else model.linkReceipt(match)
-                                message = if (linked) "Αποσυνδέθηκε." else "Συνδέθηκε."
-                                pending = null
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: IllegalArgumentException) {
-                                message = uiFailure(
-                                    "Η αλλαγή απέτυχε. Η κίνηση ίσως έχει αλλάξει ή συνδεθεί αλλού.",
-                                    e,
-                                )
-                                pending = null
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    }) { Text("Επιβεβαίωση") }
-                },
-                dismissButton = {
-                    TextButton(enabled = !busy, onClick = { pending = null }) { Text("Ακύρωση") }
-                },
+                onCancel = { pending = null },
             )
+        }
+    }
+}
+
+
+@Composable
+private fun ReceiptMatchDialog(
+    pending: Pair<ReceiptBankMatch, Boolean>,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val (match, linked) = pending
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (linked) "Αφαίρεση σύνδεσης;" else "Είναι η ίδια αγορά;") },
+        text = {
+            Text(
+                match.merchant + " · " + match.receiptDay + "\n" +
+                    match.account + " · " + match.bankDay + " · " + match.description +
+                    "\nΗ σύνδεση δεν δημιουργεί νέα οικονομική κίνηση.",
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = onConfirm) { Text("Επιβεβαίωση") }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onCancel) { Text("Ακύρωση") }
+        },
+    )
+}
+
+private fun launchReceiptMatchAction(
+    scope: kotlinx.coroutines.CoroutineScope,
+    model: AppViewModel,
+    match: ReceiptBankMatch,
+    linked: Boolean,
+    onMessage: (String) -> Unit,
+    onComplete: () -> Unit,
+    onBusyChanged: (Boolean) -> Unit,
+) {
+    scope.launch {
+        try {
+            if (linked) model.unlinkReceipt(match) else model.linkReceipt(match)
+            onMessage(if (linked) "Αποσυνδέθηκε." else "Συνδέθηκε.")
+            onComplete()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IllegalArgumentException) {
+            onMessage(
+                uiFailure(
+                    "Η αλλαγή απέτυχε. Η κίνηση ίσως έχει αλλάξει ή συνδεθεί αλλού.",
+                    e,
+                ),
+            )
+            onComplete()
+        } finally {
+            onBusyChanged(false)
         }
     }
 }
