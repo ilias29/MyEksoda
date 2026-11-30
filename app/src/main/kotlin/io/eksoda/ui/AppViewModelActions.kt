@@ -107,72 +107,10 @@ suspend fun AppViewModel.importLightyearSnapshots(data: LightyearSnapshotImport)
         val dao = database.get().cashDao()
         when (data) {
             is LightyearSnapshotImport.Valuations ->
-                dao.importValuations(
-                    data.rows.map {
-                        PortfolioSnapshotRow(
-                            "Lightyear",
-                            it.date.toString(),
-                            it.valueMinor,
-                            it.depositedMinor,
-                            it.withdrawnMinor,
-                        )
-                    },
-                    data.holdings.map {
-                        HoldingSnapshotRow(
-                            "Lightyear",
-                            it.instrument,
-                            it.day.toString(),
-                            it.quantity.stripTrailingZeros().toPlainString(),
-                            it.valueMinor,
-                            it.costMinor,
-                        )
-                    },
-                )
-
-            is LightyearSnapshotImport.Dividends ->
-                dao.importDividends(
-                    data.rows.map {
-                        DividendRow(
-                            "Lightyear",
-                            it.reference,
-                            it.day.toString(),
-                            it.instrument,
-                            it.currency,
-                            it.gross.stripTrailingZeros().toPlainString(),
-                            it.withheld.stripTrailingZeros().toPlainString(),
-                            it.fee.stripTrailingZeros().toPlainString(),
-                            it.eurRate.stripTrailingZeros().toPlainString(),
-                            it.netMinor,
-                        )
-                    },
-                )
-
-            is LightyearSnapshotImport.Portfolio ->
-                dao.importPortfolioSnapshots(
-                    data.rows.map {
-                        PortfolioSnapshotRow(
-                            "Lightyear",
-                            it.date.toString(),
-                            it.valueMinor,
-                            it.depositedMinor,
-                            it.withdrawnMinor,
-                        )
-                    },
-                )
-
-            is LightyearSnapshotImport.Holdings ->
-                dao.importHoldingSnapshots(
-                    data.rows.map {
-                        HoldingSnapshotRow(
-                            "Lightyear",
-                            it.instrument,
-                            it.day.toString(),
-                            it.quantity.stripTrailingZeros().toPlainString(),
-                            it.valueMinor,
-                            it.costMinor,
-                        )
-                    },
-                )
+                dao.importValuations(data.valuationRows(), data.holdingRows())
+            is LightyearSnapshotImport.Dividends -> dao.importDividends(data.dividendRows())
+            is LightyearSnapshotImport.Portfolio -> dao.importPortfolioSnapshots(data.portfolioRows())
+            is LightyearSnapshotImport.Holdings -> dao.importHoldingSnapshots(data.holdingRows())
         }
     }
 
@@ -184,8 +122,12 @@ suspend fun AppViewModel.saveLightyearHolding(
     costMinor: Long?,
 ) = kotlinx.coroutines.withContext(ioDispatcher) {
     val id = instrument.trim().uppercase(java.util.Locale.ROOT)
-    require(id.isNotBlank() && id.length <= 100 && !day.isAfter(LocalDate.now()))
-    require(quantity.signum() >= 0 && quantity.scale() in 0..12 && quantity.precision() <= 30)
+    require(id.isNotBlank() && id.length <= MAX_INSTRUMENT_LENGTH && !day.isAfter(LocalDate.now()))
+    require(
+        quantity.signum() >= 0 &&
+            quantity.scale() in 0..MAX_QUANTITY_SCALE &&
+            quantity.precision() <= MAX_QUANTITY_PRECISION,
+    )
     require(valueMinor >= 0 && (costMinor == null || costMinor >= 0))
     require(
         quantity.signum() != 0 || (valueMinor == 0L && (costMinor == null || costMinor == 0L)),
@@ -201,6 +143,10 @@ suspend fun AppViewModel.saveLightyearHolding(
         ),
     )
 }
+
+private const val MAX_INSTRUMENT_LENGTH = 100
+private const val MAX_QUANTITY_SCALE = 12
+private const val MAX_QUANTITY_PRECISION = 30
 
 suspend fun AppViewModel.saveNetWorth(snapshot: NetWorthSnapshot, expected: NetWorthRow?) =
     kotlinx.coroutines.withContext(ioDispatcher) {
