@@ -118,7 +118,6 @@ internal fun ReceiptMatchPanel(model: AppViewModel) {
     }
 }
 
-
 @Composable
 private fun ReceiptMatchDialog(
     pending: Pair<ReceiptBankMatch, Boolean>,
