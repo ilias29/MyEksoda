@@ -86,8 +86,8 @@ internal fun BankHistory(rows: List<BankRow>, model: AppViewModel) {
                                     failed = false
                                 } catch (e: CancellationException) {
                                     throw e
-                                } catch (e: Exception) {
-                                    failed = true
+                                } catch (e: IllegalArgumentException) {
+                                    failed = uiFailed(e)
                                 } finally {
                                     saving = false
                                 }

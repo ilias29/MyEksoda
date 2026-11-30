@@ -295,9 +295,11 @@ internal fun NetWorthPanel(model: AppViewModel) {
                                     e: CancellationException,
                                 ) {
                                     throw e
-                                } catch (e: Exception) {
-                                    message =
-                                        "Η αποθήκευση απέτυχε. Επανέλεγξε τα υπόλοιπα και την ημερομηνία."
+                                } catch (e: IllegalArgumentException) {
+                                    message = uiFailure(
+                                        "Η αποθήκευση απέτυχε. Επανέλεγξε τα υπόλοιπα και την ημερομηνία.",
+                                        e,
+                                    )
                                 } finally {
                                     busy = false
                                 }

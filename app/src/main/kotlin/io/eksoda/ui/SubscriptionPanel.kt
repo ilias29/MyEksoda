@@ -97,8 +97,8 @@ internal fun SubscriptionPanel(model: AppViewModel) {
                         message = "Η συνδρομή αποθηκεύτηκε."
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (e: Exception) {
-                        message = "Η αποθήκευση απέτυχε."
+                    } catch (e: IllegalArgumentException) {
+                        message = uiFailure("Η αποθήκευση απέτυχε.", e)
                     } finally {
                         busy = false
                     }
@@ -128,8 +128,8 @@ internal fun SubscriptionPanel(model: AppViewModel) {
                             message = "Η συνδρομή αφαιρέθηκε. Οι κινήσεις δεν άλλαξαν."
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (e: Exception) {
-                            message = "Η αφαίρεση απέτυχε."
+                        } catch (e: IllegalArgumentException) {
+                            message = uiFailure("Η αφαίρεση απέτυχε.", e)
                         } finally {
                             busy = false
                         }

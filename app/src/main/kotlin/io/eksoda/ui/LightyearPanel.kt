@@ -177,9 +177,11 @@ internal fun LightyearPanel(model: AppViewModel) {
                                 e: CancellationException,
                             ) {
                                 throw e
-                            } catch (e: Exception) {
-                                message =
-                                    "Έλεγξε τα ποσά, την ημερομηνία και τις σωρευτικές καταθέσεις/αναλήψεις."
+                            } catch (e: IllegalArgumentException) {
+                                message = uiFailure(
+                                    "Έλεγξε τα ποσά, την ημερομηνία και τις σωρευτικές καταθέσεις/αναλήψεις.",
+                                    e,
+                                )
                             } finally {
                                 busy = false
                             }

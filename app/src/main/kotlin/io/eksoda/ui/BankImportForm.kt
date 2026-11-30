@@ -19,7 +19,6 @@ import io.eksoda.engine.finance.BankWorkbook
 import io.eksoda.engine.finance.CsvMapping
 import io.eksoda.engine.finance.LegacyBankWorkbook
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -59,7 +58,7 @@ internal fun BankImportForm(model: AppViewModel) {
                         decimal.single(),
                         pattern,
                     )
-                    val result = withContext(Dispatchers.IO) {
+                    val result = withContext(model.ioDispatcher) {
                         val data = requireNotNull(resolver.openInputStream(uri)).use {
                             BankWorkbook.readLimited(it, 4_000_000)
                         }
@@ -110,9 +109,11 @@ internal fun BankImportForm(model: AppViewModel) {
                     }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
-                    message = "Έλεγξε τη μορφή CSV/XLS/XLSX, τις στήλες " +
-                        "και το μέγεθος του αρχείου."
+                } catch (e: IllegalArgumentException) {
+                    message = uiFailure(
+                        "Έλεγξε τη μορφή CSV/XLS/XLSX, τις στήλες και το μέγεθος του αρχείου.",
+                        e,
+                    )
                 } finally {
                     busy = false
                 }
@@ -189,9 +190,8 @@ internal fun BankImportForm(model: AppViewModel) {
                     preview = emptyList()
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
-                    message = "Η εισαγωγή ακυρώθηκε. Έλεγξε για " +
-                        "αντικρουόμενους κωδικούς."
+                } catch (e: IllegalArgumentException) {
+                    message = uiFailure("Η εισαγωγή ακυρώθηκε. Έλεγξε για αντικρουόμενους κωδικούς.", e)
                 } finally {
                     busy = false
                 }

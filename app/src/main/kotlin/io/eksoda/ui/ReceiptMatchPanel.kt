@@ -116,9 +116,11 @@ internal fun ReceiptMatchPanel(model: AppViewModel) {
                                 pending = null
                             } catch (e: CancellationException) {
                                 throw e
-                            } catch (e: Exception) {
-                                message =
-                                    "Η αλλαγή απέτυχε. Η κίνηση ίσως έχει αλλάξει ή συνδεθεί αλλού."
+                            } catch (e: IllegalArgumentException) {
+                                message = uiFailure(
+                                    "Η αλλαγή απέτυχε. Η κίνηση ίσως έχει αλλάξει ή συνδεθεί αλλού.",
+                                    e,
+                                )
                                 pending = null
                             } finally {
                                 busy = false

@@ -152,8 +152,8 @@ internal fun MonthlyPlanPanel(
                                     message = "Το πλάνο αποθηκεύτηκε."
                                 } catch (e: CancellationException) {
                                     throw e
-                                } catch (e: Exception) {
-                                    message = "Η αποθήκευση απέτυχε."
+                                } catch (e: IllegalArgumentException) {
+                                    message = uiFailure("Η αποθήκευση απέτυχε.", e)
                                 } finally {
                                     busy = false
                                 }

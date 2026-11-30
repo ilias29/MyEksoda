@@ -157,8 +157,8 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                                 message = "Αποθηκεύτηκε."
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
-                            } catch (e: Exception) {
-                                message = "Η αποθήκευση απέτυχε."
+                            } catch (e: IllegalArgumentException) {
+                                message = uiFailure("Η αποθήκευση απέτυχε.", e)
                             } finally {
                                 busy = false
                             }

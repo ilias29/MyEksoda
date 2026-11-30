@@ -22,7 +22,6 @@ import io.eksoda.engine.finance.BankWorkbook
 import io.eksoda.engine.finance.LightyearSnapshotCsv
 import io.eksoda.engine.finance.LightyearSnapshotImport
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -52,7 +51,7 @@ internal fun LightyearFileImport(model: AppViewModel) {
             busy = true
             scope.launch {
                 try {
-                    preview = withContext(Dispatchers.IO) {
+                    preview = withContext(model.ioDispatcher) {
                         val bytes = requireNotNull(resolver.openInputStream(uri)).use {
                             BankWorkbook.readLimited(it, 4_000_000)
                         }
@@ -64,10 +63,11 @@ internal fun LightyearFileImport(model: AppViewModel) {
                     message = "Έλεγξε όλες τις εγγραφές πριν αποθηκεύσεις."
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
-                    message =
-                        "Μη υποστηριζόμενη μορφή ή μη έγκυρα δεδομένα. " +
-                        "Δεν εισήχθη τίποτα."
+                } catch (e: IllegalArgumentException) {
+                    message = uiFailure(
+                        "Μη υποστηριζόμενη μορφή ή μη έγκυρα δεδομένα. Δεν εισήχθη τίποτα.",
+                        e,
+                    )
                 } finally {
                     busy = false
                 }
@@ -181,10 +181,11 @@ internal fun LightyearFileImport(model: AppViewModel) {
                         }
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (e: Exception) {
-                        message =
-                            "Η εισαγωγή ακυρώθηκε. Έλεγξε αντικρουόμενες " +
-                            "αποτιμήσεις ή καταθέσεις."
+                    } catch (e: IllegalArgumentException) {
+                        message = uiFailure(
+                            "Η εισαγωγή ακυρώθηκε. Έλεγξε αντικρουόμενες αποτιμήσεις ή καταθέσεις.",
+                            e,
+                        )
                     } finally {
                         busy = false
                     }

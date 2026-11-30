@@ -37,7 +37,7 @@ internal object TwelveDataPrices {
             connection.setRequestProperty("Accept", "application/json")
             check(connection.responseCode == 200) { "Price request failed" }
             val body = connection.inputStream.bufferedReader().use { reader ->
-                val buffer = CharArray(4096)
+                val buffer = CharArray(RESPONSE_BUFFER_SIZE)
                 val out = StringBuilder()
                 while (true) {
                     val count = reader.read(buffer)
@@ -82,4 +82,5 @@ internal object TwelveDataPrices {
     private const val READ_TIMEOUT_MS = 15_000
     private const val MAX_RESPONSE_CHARS = 1_000_000
     private const val MAX_DAILY_VALUES = 400
+    private const val RESPONSE_BUFFER_SIZE = 4096
 }

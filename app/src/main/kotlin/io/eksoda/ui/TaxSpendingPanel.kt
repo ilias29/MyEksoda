@@ -237,9 +237,11 @@ internal fun TaxSpendingPanel(model: AppViewModel) {
                                                     e: CancellationException,
                                                 ) {
                                                     throw e
-                                                } catch (e: Exception) {
-                                                    message =
-                                                        "Η κίνηση άλλαξε ή δεν αποθηκεύτηκε."
+                                                } catch (e: IllegalArgumentException) {
+                                                    message = uiFailure(
+                                                        "Η κίνηση άλλαξε ή δεν αποθηκεύτηκε.",
+                                                        e,
+                                                    )
                                                 } finally {
                                                     busy = false
                                                 }
