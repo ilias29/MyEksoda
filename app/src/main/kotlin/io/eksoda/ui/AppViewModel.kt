@@ -368,16 +368,17 @@ suspend fun AppViewModel.unlinkReceipt(match: ReceiptBankMatch) =
         )
     }
 
-suspend fun AppViewModel.saveTaxPlan(plan: AnnualTaxPlan) = kotlinx.coroutines.withContext(ioDispatcher) {
-    database.get().cashDao().saveTaxPlan(
-        AnnualTaxPlanRow(
-            plan.year,
-            plan.incomeMinor,
-            plan.mode.name,
-            plan.specialCap,
-        ),
-    )
-}
+suspend fun AppViewModel.saveTaxPlan(plan: AnnualTaxPlan) =
+    kotlinx.coroutines.withContext(ioDispatcher) {
+        database.get().cashDao().saveTaxPlan(
+            AnnualTaxPlanRow(
+                plan.year,
+                plan.incomeMinor,
+                plan.mode.name,
+                plan.specialCap,
+            ),
+        )
+    }
 
 suspend fun AppViewModel.reviewTax(row: TaxBankMovement, review: TaxReview) =
     kotlinx.coroutines.withContext(ioDispatcher) {
@@ -502,16 +503,17 @@ suspend fun AppViewModel.saveNetWorth(snapshot: NetWorthSnapshot, expected: NetW
         )
     }
 
-suspend fun AppViewModel.savePaydayPlan(plan: PaydayPlan) = kotlinx.coroutines.withContext(ioDispatcher) {
-    require(plan.balanceDay == LocalDate.now())
-    database.get().cashDao().savePaydayPlan(
-        PaydayPlanRow(
-            balanceDay = plan.balanceDay.toString(),
-            balanceMinor = plan.balanceMinor,
-            payday = plan.payday.toString(),
-        ),
-    )
-}
+suspend fun AppViewModel.savePaydayPlan(plan: PaydayPlan) =
+    kotlinx.coroutines.withContext(ioDispatcher) {
+        require(plan.balanceDay == LocalDate.now())
+        database.get().cashDao().savePaydayPlan(
+            PaydayPlanRow(
+                balanceDay = plan.balanceDay.toString(),
+                balanceMinor = plan.balanceMinor,
+                payday = plan.payday.toString(),
+            ),
+        )
+    }
 
 suspend fun AppViewModel.addPlannedPayment(payment: PlannedPayment) =
     kotlinx.coroutines.withContext(ioDispatcher) {
