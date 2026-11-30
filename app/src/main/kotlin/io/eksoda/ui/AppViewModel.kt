@@ -103,8 +103,6 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-
-
     fun monthlyOverview(month: YearMonth, today: LocalDate) = flow {
         val end = minOf(month.atEndOfMonth(), today)
         emitAll(
@@ -142,10 +140,6 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-
-
-
-
     fun taxData(year: Int, today: LocalDate) = flow {
         val dao = database.get().cashDao()
         val start = LocalDate.of(year, 1, 1)
@@ -158,15 +152,9 @@ class AppViewModel @Inject constructor(
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
 
-
-
-
-
     val lightyearDividends = flow {
         emitAll(database.get().cashDao().lightyearDividends())
     }.flowOn(ioDispatcher)
-
-
 
     val lightyearHistory = flow {
         val dao = database.get().cashDao()
@@ -192,8 +180,6 @@ class AppViewModel @Inject constructor(
             )
         }
 
-
-
     val netWorthData = flow {
         val dao = database.get().cashDao()
         emitAll(
@@ -203,8 +189,6 @@ class AppViewModel @Inject constructor(
             ) { history, portfolio -> Result.success(history to portfolio) },
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
-
-
 
     val paydayData = flow {
         val dao = database.get().cashDao()
@@ -217,12 +201,6 @@ class AppViewModel @Inject constructor(
             },
         )
     }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
-
-
-
-
-
-
 
     fun financeAdvice(today: LocalDate, coverageConfirmed: Boolean) = flow {
         val dao = database.get().cashDao()
@@ -320,13 +298,9 @@ class AppViewModel @Inject constructor(
 
     val bankAccounts = flow { emitAll(database.get().cashDao().accounts()) }.flowOn(ioDispatcher)
 
-
-
     fun bankHistory(account: String) = flow {
         emitAll(database.get().cashDao().bankHistory(account))
     }.flowOn(ioDispatcher)
-
-
 
     val subscriptionRows = flow {
         emitAll(database.get().cashDao().subscriptions())
@@ -352,13 +326,7 @@ class AppViewModel @Inject constructor(
         Subscriptions.suggest(movements, today)
     }.flowOn(ioDispatcher)
 
-
-
-
-
     val cashRows = flow { emitAll(database.get().cashDao().observe()) }.flowOn(ioDispatcher)
-
-
 
     private val _launch = MutableStateFlow<AppLaunch?>(null)
     val launch: StateFlow<AppLaunch?> = _launch.asStateFlow()
