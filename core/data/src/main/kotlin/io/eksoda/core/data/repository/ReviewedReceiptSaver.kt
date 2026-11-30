@@ -116,7 +116,10 @@ internal fun reviewedCanonical(input: ReviewedReceiptInput, zone: ZoneId): Canon
     val mark = input.mark.trim().ifEmpty { null }
     require(merchant.isNotBlank() && merchant.length <= MAX_NAME_LENGTH)
     require(Regex("[0-9]{9}").matches(vat) && validGreekVat(vat))
-    require(number.isNotBlank() && number.length <= MAX_DOCUMENT_NUMBER_LENGTH && number.none { it.isISOControl() })
+    require(
+        number.isNotBlank() && number.length <= MAX_DOCUMENT_NUMBER_LENGTH &&
+            number.none { it.isISOControl() },
+    )
     require(mark == null || (Regex("[0-9]{1,30}").matches(mark) && mark.any { it != '0' }))
     require(input.text.length <= MAX_RECEIPT_TEXT_LENGTH)
     val parsed = ReceiptTextParser.parse(input.text)
@@ -167,33 +170,34 @@ internal fun reviewedCanonical(input: ReviewedReceiptInput, zone: ZoneId): Canon
     )
 }
 
-private fun reviewedLines(parsed: ReceiptTextPreview): List<Line> {
-    return parsed.items.mapIndexed { index, item ->
-        require(item.name.length <= MAX_NAME_LENGTH)
-        require((item.quantity?.scale() ?: 0) <= MAX_QUANTITY_SCALE)
-        // Do not retain possible card identifiers in an OCR product name.
-        require(!Regex("[0-9](?:[ -]?[0-9]){12,18}").containsMatchIn(item.name))
-        Line(
-            lineNumber = index + 1,
-            description = item.name,
-            gross = minor(item.lineMinor),
-            quantity = item.quantity,
-            unitPrice = item.unitPriceMinor?.let(::minor),
-            unitPriceBasis = if (item.unitPriceMinor ==
-                null
-            ) {
-                PriceBasis.UNKNOWN
-            } else {
-                PriceBasis.GROSS
-            },
-        )
-    } + parsed.discountsMinor.mapIndexed { index, amount ->
-        Line(
-            lineNumber = parsed.items.size + index + 1,
-            description = "ΕΚΠΤΩΣΗ",
-            gross = minor(-amount),
-        )
-    }
+private fun reviewedLines(parsed: ReceiptTextPreview): List<Line> = parsed.items.mapIndexed {
+        index,
+        item,
+    ->
+    require(item.name.length <= MAX_NAME_LENGTH)
+    require((item.quantity?.scale() ?: 0) <= MAX_QUANTITY_SCALE)
+    // Do not retain possible card identifiers in an OCR product name.
+    require(!Regex("[0-9](?:[ -]?[0-9]){12,18}").containsMatchIn(item.name))
+    Line(
+        lineNumber = index + 1,
+        description = item.name,
+        gross = minor(item.lineMinor),
+        quantity = item.quantity,
+        unitPrice = item.unitPriceMinor?.let(::minor),
+        unitPriceBasis = if (item.unitPriceMinor ==
+            null
+        ) {
+            PriceBasis.UNKNOWN
+        } else {
+            PriceBasis.GROSS
+        },
+    )
+} + parsed.discountsMinor.mapIndexed { index, amount ->
+    Line(
+        lineNumber = parsed.items.size + index + 1,
+        description = "ΕΚΠΤΩΣΗ",
+        gross = minor(-amount),
+    )
 }
 
 private fun minor(value: Long): BigDecimal = BigDecimal.valueOf(value, 2)
