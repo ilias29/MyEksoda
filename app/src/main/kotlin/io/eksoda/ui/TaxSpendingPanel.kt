@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.eksoda.core.database.dao.TaxBankMovement
 import io.eksoda.engine.finance.AnnualTaxPlan
 import io.eksoda.engine.finance.BankLedger
 import io.eksoda.engine.finance.BankMovement
@@ -45,15 +46,8 @@ internal fun TaxSpendingPanel(model: AppViewModel) {
     val stream = remember(model, year, today) { model.taxData(year, today) }
     key(year) {
         val result by stream.collectAsStateWithLifecycle(initialValue = null)
-        val scope = rememberCoroutineScope()
-        var income by remember { mutableStateOf("") }
-        var mode by remember { mutableStateOf(TaxTargetMode.STANDARD) }
-        var cap by remember { mutableStateOf(false) }
-        var editing by remember { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
         var message by remember { mutableStateOf("") }
-        var page by remember { mutableIntStateOf(0) }
-        var pendingOnly by remember { mutableStateOf(true) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "Αφορολόγητο · ηλεκτρονικές δαπάνες",
@@ -86,191 +80,22 @@ internal fun TaxSpendingPanel(model: AppViewModel) {
                             it.specialCap,
                         )
                     }
-                    val summary = plan?.let { p ->
-                        runCatching {
-                            TaxSpending.summarize(
-                                p,
-                                rows.map { r ->
-                                    TaxPayment(
-                                        BankMovement(
-                                            r.account,
-                                            LocalDate.parse(r.day),
-                                            r.description,
-                                            r.amount,
-                                            MovementKind.valueOf(r.kind),
-                                            r.reference,
-                                            SpendingCategory.valueOf(r.category),
-                                        ),
-                                        TaxReview.valueOf(r.review),
-                                    )
-                                },
-                            )
-                        }.getOrNull()
-                    }
-                    if (summary != null) {
-                        Text("Στόχος: " + taxEuro(summary.targetMinor))
-                        Text("Καθαρές επιλέξιμες πληρωμές: " + taxEuro(summary.actualMinor))
-                        Text("Προσμετρούμενο ποσό: " + taxEuro(summary.weightedMinor))
-                        Text("Υπόλοιπο στόχου: " + taxEuro(summary.remainingMinor))
-                        Text(
-                            "Ενδεικτική πρόσθετη επιβάρυνση: " +
-                                taxEuro(summary.potentialExtraTaxMinor),
-                        )
-                    } else if (plan == null) {
-                        Text("Όρισε ετήσιο εισόδημα και ισχύοντα κανόνα.")
-                    } else {
-                        Text("Αδυναμία υπολογισμού. Έλεγξε τα δεδομένα.")
-                    }
-                    if (!editing) {
-                        TextButton(enabled = !busy, onClick = {
-                            income = plan?.let {
-                                BigDecimal.valueOf(it.incomeMinor, 2).toPlainString()
-                            }.orEmpty()
-                            mode = plan?.mode ?: TaxTargetMode.STANDARD
-                            cap = plan?.specialCap ?: false
-                            editing = true
-                        }) { Text("Ρυθμίσεις φορολογικού έτους") }
-                    } else {
-                        OutlinedTextField(
-                            income,
-                            { income = it },
-                            enabled = !busy,
-                            label = { Text("Σχετικό ετήσιο πραγματικό εισόδημα €") },
-                        )
-                        Text("Κανόνας: ${mode.percent}%")
-                        TextButton(enabled = !busy, onClick = {
-                            mode = when (mode) {
-                                TaxTargetMode.STANDARD -> TaxTargetMode.REDUCED
-                                TaxTargetMode.REDUCED -> TaxTargetMode.EXEMPT
-                                TaxTargetMode.EXEMPT -> TaxTargetMode.STANDARD
-                            }
-                        }) { Text("Αλλαγή κανόνα 30% / 20% / απαλλαγή") }
-                        Text(
-                            "20% μόνο αν πληρούνται οι νόμιμες προϋποθέσεις. Απαλλαγή και ειδικό " +
-                                "πλαφόν μόνο μετά από επιβεβαίωση.",
-                        )
-                        Row {
-                            Checkbox(cap, { cap = it }, enabled = !busy)
-                            Text(
-                                "Ειδικό πλαφόν 5.000 € (κατασχεμένοι λογαριασμοί, όπου " +
-                                    "εφαρμόζεται)",
-                            )
-                        }
-                        Button(enabled = !busy, onClick = {
-                            val candidate = runCatching {
-                                AnnualTaxPlan(
-                                    year,
-                                    BankLedger.amountMinor(
-                                        income,
-                                        if (',' in
-                                            income
-                                        ) {
-                                            ','
-                                        } else {
-                                            '.'
-                                        },
-                                    ),
-                                    mode,
-                                    cap,
-                                )
-                            }.getOrNull()
-                            if (candidate == null) {
-                                message = "Έλεγξε το εισόδημα."
-                            } else {
-                                busy = true
-                                scope.launch {
-                                    try {
-                                        model.saveTaxPlan(candidate)
-                                        editing = false
-                                        message = "Αποθηκεύτηκε."
-                                    } catch (
-                                        e: CancellationException,
-                                    ) {
-                                        throw e
-                                    } catch (
-                                        e: IllegalArgumentException,
-                                    ) {
-                                        message = uiFailure("Αποτυχία αποθήκευσης.", e)
-                                    } finally {
-                                        busy = false
-                                    }
-                                }
-                            }
-                        }) { Text("Αποθήκευση") }
-                        TextButton(enabled = !busy, onClick = {
-                            editing = false
-                        }) { Text("Ακύρωση") }
-                    }
-                    Text("Εκκρεμείς έλεγχοι: ${rows.count { it.review == "PENDING" }}")
-                    Text(
-                        "Επιβεβαίωσε μόνο επιλέξιμες ηλεκτρονικές πληρωμές. " +
-                            "Οι επιστροφές αφαιρούνται. Διπλή προσμέτρηση μόνο για τις " +
-                            "νόμιμες ειδικές υπηρεσίες υγείας.",
+                    TaxSpendingSummary(plan, rows)
+                    TaxPlanControls(
+                        model,
+                        year,
+                        plan,
+                        busy,
+                        onBusy = { busy = it },
+                        onMessage = { message = it },
                     )
-                    TextButton(onClick = {
-                        pendingOnly = !pendingOnly
-                        page = 0
-                    }) {
-                        Text(if (pendingOnly) "Εμφάνιση όλων" else "Μόνο εκκρεμείς")
-                    }
-                    val visible = if (pendingOnly) rows.filter { it.review == "PENDING" } else rows
-                    val start = page.coerceAtMost((visible.size - 1).coerceAtLeast(0) / 10) * 10
-                    visible.drop(start).take(10).forEach { r ->
-                        key(r.account, r.reference) {
-                            var expanded by remember { mutableStateOf(false) }
-                            Text(
-                                r.day + " · " + r.account + " · " + r.description + " · " +
-                                    taxEuro(BigDecimal.valueOf(r.amount)),
-                            )
-                            r.receiptMerchant?.let { Text("Συνδεδεμένη απόδειξη: $it") }
-                            Box {
-                                TextButton(enabled = !busy, onClick = { expanded = true }) {
-                                    Text(taxReviewLabel(TaxReview.valueOf(r.review)) + " · αλλαγή")
-                                }
-                                DropdownMenu(expanded, { expanded = false }) {
-                                    TaxReview.entries.forEach { choice ->
-                                        DropdownMenuItem(text = {
-                                            Text(taxReviewLabel(choice))
-                                        }, onClick = {
-                                            expanded = false
-                                            busy = true
-                                            scope.launch {
-                                                try {
-                                                    model.reviewTax(r, choice)
-                                                    message = "Η ταξινόμηση αποθηκεύτηκε."
-                                                } catch (
-                                                    e: CancellationException,
-                                                ) {
-                                                    throw e
-                                                } catch (e: IllegalArgumentException) {
-                                                    message = uiFailure(
-                                                        "Η κίνηση άλλαξε ή δεν αποθηκεύτηκε.",
-                                                        e,
-                                                    )
-                                                } finally {
-                                                    busy = false
-                                                }
-                                            }
-                                        })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Row {
-                        if (start >
-                            0
-                        ) {
-                            TextButton(onClick = {
-                                page = start / 10 - 1
-                            }) { Text("Προηγούμενες") }
-                        }
-                        if (start + 10 <
-                            visible.size
-                        ) {
-                            TextButton(onClick = { page = start / 10 + 1 }) { Text("Επόμενες") }
-                        }
-                    }
+                    TaxReviewList(
+                        model,
+                        rows,
+                        busy,
+                        onBusy = { busy = it },
+                        onMessage = { message = it },
+                    )
                 }
             }
             Text(message)
@@ -282,6 +107,223 @@ internal fun TaxSpendingPanel(model: AppViewModel) {
         }
     }
 }
+
+@Composable
+private fun TaxSpendingSummary(plan: AnnualTaxPlan?, rows: List<TaxBankMovement>) {
+    val summary = plan?.let { p ->
+        runCatching {
+            TaxSpending.summarize(
+                p,
+                rows.map { r ->
+                    TaxPayment(
+                        BankMovement(
+                            r.account,
+                            LocalDate.parse(r.day),
+                            r.description,
+                            r.amount,
+                            MovementKind.valueOf(r.kind),
+                            r.reference,
+                            SpendingCategory.valueOf(r.category),
+                        ),
+                        TaxReview.valueOf(r.review),
+                    )
+                },
+            )
+        }.getOrNull()
+    }
+    if (summary != null) {
+        Text("Στόχος: " + taxEuro(summary.targetMinor))
+        Text("Καθαρές επιλέξιμες πληρωμές: " + taxEuro(summary.actualMinor))
+        Text("Προσμετρούμενο ποσό: " + taxEuro(summary.weightedMinor))
+        Text("Υπόλοιπο στόχου: " + taxEuro(summary.remainingMinor))
+        Text(
+            "Ενδεικτική πρόσθετη επιβάρυνση: " +
+                taxEuro(summary.potentialExtraTaxMinor),
+        )
+    } else if (plan == null) {
+        Text("Όρισε ετήσιο εισόδημα και ισχύοντα κανόνα.")
+    } else {
+        Text("Αδυναμία υπολογισμού. Έλεγξε τα δεδομένα.")
+    }
+}
+
+@Composable
+private fun TaxPlanControls(
+    model: AppViewModel,
+    year: Int,
+    plan: AnnualTaxPlan?,
+    busy: Boolean,
+    onBusy: (Boolean) -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var income by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(TaxTargetMode.STANDARD) }
+    var cap by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    if (!editing) {
+        TextButton(enabled = !busy, onClick = {
+            income = plan?.let {
+                BigDecimal.valueOf(it.incomeMinor, 2).toPlainString()
+            }.orEmpty()
+            mode = plan?.mode ?: TaxTargetMode.STANDARD
+            cap = plan?.specialCap ?: false
+            editing = true
+        }) { Text("Ρυθμίσεις φορολογικού έτους") }
+    } else {
+        OutlinedTextField(
+            income,
+            { income = it },
+            enabled = !busy,
+            label = { Text("Σχετικό ετήσιο πραγματικό εισόδημα €") },
+        )
+        Text("Κανόνας: ${mode.percent}%")
+        TextButton(enabled = !busy, onClick = {
+            mode = when (mode) {
+                TaxTargetMode.STANDARD -> TaxTargetMode.REDUCED
+                TaxTargetMode.REDUCED -> TaxTargetMode.EXEMPT
+                TaxTargetMode.EXEMPT -> TaxTargetMode.STANDARD
+            }
+        }) { Text("Αλλαγή κανόνα 30% / 20% / απαλλαγή") }
+        Text(
+            "20% μόνο αν πληρούνται οι νόμιμες προϋποθέσεις. Απαλλαγή και ειδικό " +
+                "πλαφόν μόνο μετά από επιβεβαίωση.",
+        )
+        Row {
+            Checkbox(cap, { cap = it }, enabled = !busy)
+            Text(
+                "Ειδικό πλαφόν 5.000 € (κατασχεμένοι λογαριασμοί, όπου " +
+                    "εφαρμόζεται)",
+            )
+        }
+        Button(enabled = !busy, onClick = {
+            val candidate = runCatching {
+                AnnualTaxPlan(
+                    year,
+                    BankLedger.amountMinor(
+                        income,
+                        if (',' in
+                            income
+                        ) {
+                            ','
+                        } else {
+                            '.'
+                        },
+                    ),
+                    mode,
+                    cap,
+                )
+            }.getOrNull()
+            if (candidate == null) {
+                onMessage("Έλεγξε το εισόδημα.")
+            } else {
+                onBusy(true)
+                scope.launch {
+                    try {
+                        model.saveTaxPlan(candidate)
+                        editing = false
+                        onMessage("Αποθηκεύτηκε.")
+                    } catch (
+                        e: CancellationException,
+                    ) {
+                        throw e
+                    } catch (
+                        e: IllegalArgumentException,
+                    ) {
+                        onMessage(uiFailure("Αποτυχία αποθήκευσης.", e))
+                    } finally {
+                        onBusy(false)
+                    }
+                }
+            }
+        }) { Text("Αποθήκευση") }
+        TextButton(enabled = !busy, onClick = {
+            editing = false
+        }) { Text("Ακύρωση") }
+    }
+}
+
+@Composable
+private fun TaxReviewList(
+    model: AppViewModel,
+    rows: List<TaxBankMovement>,
+    busy: Boolean,
+    onBusy: (Boolean) -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var page by remember { mutableIntStateOf(0) }
+    var pendingOnly by remember { mutableStateOf(true) }
+    Text("Εκκρεμείς έλεγχοι: ${rows.count { it.review == "PENDING" }}")
+    Text(
+        "Επιβεβαίωσε μόνο επιλέξιμες ηλεκτρονικές πληρωμές. " +
+            "Οι επιστροφές αφαιρούνται. Διπλή προσμέτρηση μόνο για τις " +
+            "νόμιμες ειδικές υπηρεσίες υγείας.",
+    )
+    TextButton(onClick = {
+        pendingOnly = !pendingOnly
+        page = 0
+    }) {
+        Text(if (pendingOnly) "Εμφάνιση όλων" else "Μόνο εκκρεμείς")
+    }
+    val visible = if (pendingOnly) rows.filter { it.review == "PENDING" } else rows
+    val start = page.coerceAtMost((visible.size - 1).coerceAtLeast(0) / 10) * 10
+    visible.drop(start).take(10).forEach { r ->
+        key(r.account, r.reference) {
+            var expanded by remember { mutableStateOf(false) }
+            Text(
+                r.day + " · " + r.account + " · " + r.description + " · " +
+                    taxEuro(BigDecimal.valueOf(r.amount)),
+            )
+            r.receiptMerchant?.let { Text("Συνδεδεμένη απόδειξη: $it") }
+            Box {
+                TextButton(enabled = !busy, onClick = { expanded = true }) {
+                    Text(taxReviewLabel(TaxReview.valueOf(r.review)) + " · αλλαγή")
+                }
+                DropdownMenu(expanded, { expanded = false }) {
+                    TaxReview.entries.forEach { choice ->
+                        DropdownMenuItem(text = {
+                            Text(taxReviewLabel(choice))
+                        }, onClick = {
+                            expanded = false
+                            onBusy(true)
+                            scope.launch {
+                                try {
+                                    model.reviewTax(r, choice)
+                                    onMessage("Η ταξινόμηση αποθηκεύτηκε.")
+                                } catch (
+                                    e: CancellationException,
+                                ) {
+                                    throw e
+                                } catch (e: IllegalArgumentException) {
+                                    onMessage(uiFailure(
+                                        "Η κίνηση άλλαξε ή δεν αποθηκεύτηκε.",
+                                        e,
+                                    ))
+                                } finally {
+                                    onBusy(false)
+                                }
+                            }
+                        })
+                    }
+                }
+            }
+        }
+    }
+    Row {
+        if (start >
+            0
+        ) {
+            TextButton(onClick = {
+                page = start / 10 - 1
+            }) { Text("Προηγούμενες") }
+        }
+        if (start + 10 <
+            visible.size
+        ) {
+            TextButton(onClick = { page = start / 10 + 1 }) { Text("Επόμενες") }
+        }
+    }}
 
 private fun taxEuro(minor: BigDecimal) =
     minor.movePointLeft(2).toPlainString().replace('.', ',') + " €"

@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.eksoda.core.database.entity.PaydayPlanRow
 import io.eksoda.core.database.entity.PlannedPaymentRow
 import io.eksoda.engine.finance.BankLedger
 import io.eksoda.engine.finance.PaydayCalendar
@@ -48,8 +49,6 @@ internal fun PaydayPanel(model: AppViewModel) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<Pair<PlannedPaymentRow, Boolean>?>(null) }
-    var all by remember { mutableStateOf(false) }
-    var page by remember { mutableIntStateOf(0) }
     fun perform(action: suspend () -> Unit) {
         busy = true
         scope.launch {
@@ -81,60 +80,7 @@ internal fun PaydayPanel(model: AppViewModel) {
 
                 else -> {
                     val (stored, rows) = data
-                    val forecast = if (stored == null || stored.needsReview) {
-                        null
-                    } else {
-                        runCatching {
-                            PaydayCalendar.forecast(
-                                PaydayPlan(
-                                    LocalDate.parse(stored.balanceDay),
-                                    stored.balanceMinor,
-                                    LocalDate.parse(stored.payday),
-                                ),
-                                today,
-                                rows.map {
-                                    PlannedPayment(
-                                        it.id,
-                                        it.name,
-                                        LocalDate.parse(it.due),
-                                        it.amountMinor,
-                                        PaymentType.valueOf(it.type),
-                                        PaymentState.valueOf(it.state),
-                                    )
-                                },
-                            )
-                        }.getOrNull()
-                    }
-                    if (forecast != null) {
-                        Text("Επόμενος μισθός: ${stored?.payday} · ${forecast.days} ημέρες")
-                        Text(
-                            "Τρέχον υπόλοιπο: " +
-                                paydayEuro(BigDecimal.valueOf(checkNotNull(stored).balanceMinor)),
-                        )
-                        Text("Ανεξόφλητες υποχρεώσεις: " + paydayEuro(forecast.reservedMinor))
-                        Text(
-                            "Μετά τις υποχρεώσεις: " + paydayEuro(forecast.remainingMinor),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Text("Ημερήσιο διαθέσιμο: " + paydayEuro(forecast.dailyAllowanceMinor))
-                        if (forecast.remainingMinor.signum() <
-                            0
-                        ) {
-                            Text(
-                                "Δεν επαρκούν τα διαθέσιμα.",
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        if (forecast.overdueCount >
-                            0
-                        ) {
-                            Text("Ληξιπρόθεσμες υποχρεώσεις: ${forecast.overdueCount}")
-                        }
-                    } else {
-                        Text(
-                            "Επιβεβαίωσε το σημερινό υπόλοιπο και την επόμενη ημερομηνία μισθοδοσίας για νέα εκτίμηση.",
-                        )
-                    }
+                    PaydayForecast(stored, rows, today)
                     TextButton(enabled = !busy, onClick = {
                         editing = !editing
                         if (editing) {
@@ -210,45 +156,9 @@ internal fun PaydayPanel(model: AppViewModel) {
                             }
                         }) { Text("Αποθήκευση υποχρέωσης") }
                     }
-                    TextButton(onClick = {
-                        all = !all
-                        page = 0
-                    }) { Text(if (all) "Μόνο ανεξόφλητες" else "Όλες οι υποχρεώσεις") }
-                    val visible = if (all) rows else rows.filter { it.state == "PENDING" }
-                    val start = page.coerceAtMost((visible.size - 1).coerceAtLeast(0) / 10) * 10
-                    visible.drop(start).take(10).forEach { row ->
-                        Text(
-                            row.due + " · " + row.name + " · " +
-                                paydayType(PaymentType.valueOf(row.type)) +
-                                " · " + paydayEuro(BigDecimal.valueOf(row.amountMinor)),
-                        )
-                        if (row.state == "PENDING") {
-                            Row {
-                                TextButton(enabled = !busy, onClick = {
-                                    pending = row to true
-                                }) { Text("Πληρώθηκε") }
-                                TextButton(enabled = !busy, onClick = {
-                                    pending = row to false
-                                }) { Text("Ακύρωση") }
-                            }
-                        } else {
-                            Text(if (row.state == "PAID") "Πληρωμένη" else "Ακυρωμένη")
-                        }
-                    }
-                    Row {
-                        if (start >
-                            0
-                        ) {
-                            TextButton(onClick = {
-                                page = start / 10 - 1
-                            }) { Text("Προηγούμενες") }
-                        }
-                        if (start + 10 <
-                            visible.size
-                        ) {
-                            TextButton(onClick = { page = start / 10 + 1 }) { Text("Επόμενες") }
-                        }
-                    }
+                    PaydayPayments(rows, busy, onPending = { row, paid ->
+                        pending = row to paid
+                    })
                 }
             }
             Text(message)
@@ -285,6 +195,117 @@ internal fun PaydayPanel(model: AppViewModel) {
                 TextButton(enabled = !busy, onClick = { pending = null }) { Text("Πίσω") }
             },
         )
+    }
+}
+
+@Composable
+private fun PaydayForecast(
+    stored: PaydayPlanRow?,
+    rows: List<PlannedPaymentRow>,
+    today: LocalDate,
+) {
+    val forecast = if (stored == null || stored.needsReview) {
+        null
+    } else {
+        runCatching {
+            PaydayCalendar.forecast(
+                PaydayPlan(
+                    LocalDate.parse(stored.balanceDay),
+                    stored.balanceMinor,
+                    LocalDate.parse(stored.payday),
+                ),
+                today,
+                rows.map {
+                    PlannedPayment(
+                        it.id,
+                        it.name,
+                        LocalDate.parse(it.due),
+                        it.amountMinor,
+                        PaymentType.valueOf(it.type),
+                        PaymentState.valueOf(it.state),
+                    )
+                },
+            )
+        }.getOrNull()
+    }
+    if (forecast != null) {
+        Text("Επόμενος μισθός: ${stored?.payday} · ${forecast.days} ημέρες")
+        Text(
+            "Τρέχον υπόλοιπο: " +
+                paydayEuro(BigDecimal.valueOf(checkNotNull(stored).balanceMinor)),
+        )
+        Text("Ανεξόφλητες υποχρεώσεις: " + paydayEuro(forecast.reservedMinor))
+        Text(
+            "Μετά τις υποχρεώσεις: " + paydayEuro(forecast.remainingMinor),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text("Ημερήσιο διαθέσιμο: " + paydayEuro(forecast.dailyAllowanceMinor))
+        if (forecast.remainingMinor.signum() <
+            0
+        ) {
+            Text(
+                "Δεν επαρκούν τα διαθέσιμα.",
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (forecast.overdueCount >
+            0
+        ) {
+            Text("Ληξιπρόθεσμες υποχρεώσεις: ${forecast.overdueCount}")
+        }
+    } else {
+        Text(
+            "Επιβεβαίωσε το σημερινό υπόλοιπο και την επόμενη ημερομηνία μισθοδοσίας για νέα εκτίμηση.",
+        )
+    }
+}
+
+@Composable
+private fun PaydayPayments(
+    rows: List<PlannedPaymentRow>,
+    busy: Boolean,
+    onPending: (PlannedPaymentRow, Boolean) -> Unit,
+) {
+    var all by remember { mutableStateOf(false) }
+    var page by remember { mutableIntStateOf(0) }
+    TextButton(onClick = {
+        all = !all
+        page = 0
+    }) { Text(if (all) "Μόνο ανεξόφλητες" else "Όλες οι υποχρεώσεις") }
+    val visible = if (all) rows else rows.filter { it.state == "PENDING" }
+    val start = page.coerceAtMost((visible.size - 1).coerceAtLeast(0) / 10) * 10
+    visible.drop(start).take(10).forEach { row ->
+        Text(
+            row.due + " · " + row.name + " · " +
+                paydayType(PaymentType.valueOf(row.type)) +
+                " · " + paydayEuro(BigDecimal.valueOf(row.amountMinor)),
+        )
+        if (row.state == "PENDING") {
+            Row {
+                TextButton(enabled = !busy, onClick = {
+                    onPending(row, true)
+                }) { Text("Πληρώθηκε") }
+                TextButton(enabled = !busy, onClick = {
+                    onPending(row, false)
+                }) { Text("Ακύρωση") }
+            }
+        } else {
+            Text(if (row.state == "PAID") "Πληρωμένη" else "Ακυρωμένη")
+        }
+    }
+    Row {
+        if (start >
+            0
+        ) {
+            TextButton(onClick = {
+                page = start / 10 - 1
+            }) { Text("Προηγούμενες") }
+        }
+        if (start + 10 <
+            visible.size
+        ) {
+            TextButton(onClick = { page = start / 10 + 1 }) { Text("Επόμενες") }
+        }
     }
 }
 

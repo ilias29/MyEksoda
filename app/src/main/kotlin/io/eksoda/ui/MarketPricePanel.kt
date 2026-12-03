@@ -128,45 +128,48 @@ internal fun MarketPricePanel(model: AppViewModel) {
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        prices?.let { history ->
-            Text(
-                "${history.latest.close.toPlainString()} ${history.currency} · ${history.latest.day}",
-                style = MaterialTheme.typography.titleLarge,
-            )
-            fetchedAt?.let {
-                Text(
-                    "Ανάκτηση: " + DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-                        .withZone(ZoneId.systemDefault()).format(it),
-                )
-            }
-            if (history.latest.day.isBefore(
-                    LocalDate.now().minusDays(4),
-                )
-            ) {
-                Text("Παλιά παρατήρηση: έλεγξε τη διαθεσιμότητα.")
-            }
-            MarketPeriod.entries.forEach { period ->
-                val label = when (period) {
-                    MarketPeriod.DAY -> "Ημερήσια"
-                    MarketPeriod.WEEK -> "Εβδομαδιαία"
-                    MarketPeriod.MONTH -> "Μηνιαία"
-                    MarketPeriod.YEAR -> "Ετήσια"
-                }
-                val change = history.change(period)
-                Text(
-                    if (change == null) {
-                        "$label: ανεπαρκή στοιχεία"
-                    } else {
-                        "$label: ${if (change.percent.signum() > 0) "+" else ""}" +
-                            "${change.percent.toPlainString()}% (${change.from} → ${change.to})"
-                    },
-                )
-            }
-            Text(
-                "Μεταβολές τιμής στο νόμισμα διαπραγμάτευσης, προσαρμοσμένες για " +
-                    "splits, χωρίς μερίσματα και χωρίς μετατροπή σε ευρώ. Η σημερινή " +
-                    "ημερήσια τιμή μπορεί να είναι προσωρινή.",
-            )
-        }
+        prices?.let { history -> MarketPriceHistoryView(history, fetchedAt) }
     }
+}
+
+@Composable
+private fun MarketPriceHistoryView(history: MarketPriceHistory, fetchedAt: Instant?) {
+    Text(
+        "${history.latest.close.toPlainString()} ${history.currency} · ${history.latest.day}",
+        style = MaterialTheme.typography.titleLarge,
+    )
+    fetchedAt?.let {
+        Text(
+            "Ανάκτηση: " + DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                .withZone(ZoneId.systemDefault()).format(it),
+        )
+    }
+    if (history.latest.day.isBefore(
+            LocalDate.now().minusDays(4),
+        )
+    ) {
+        Text("Παλιά παρατήρηση: έλεγξε τη διαθεσιμότητα.")
+    }
+    MarketPeriod.entries.forEach { period ->
+        val label = when (period) {
+            MarketPeriod.DAY -> "Ημερήσια"
+            MarketPeriod.WEEK -> "Εβδομαδιαία"
+            MarketPeriod.MONTH -> "Μηνιαία"
+            MarketPeriod.YEAR -> "Ετήσια"
+        }
+        val change = history.change(period)
+        Text(
+            if (change == null) {
+                "$label: ανεπαρκή στοιχεία"
+            } else {
+                "$label: ${if (change.percent.signum() > 0) "+" else ""}" +
+                    "${change.percent.toPlainString()}% (${change.from} → ${change.to})"
+            },
+        )
+    }
+    Text(
+        "Μεταβολές τιμής στο νόμισμα διαπραγμάτευσης, προσαρμοσμένες για " +
+            "splits, χωρίς μερίσματα και χωρίς μετατροπή σε ευρώ. Η σημερινή " +
+            "ημερήσια τιμή μπορεί να είναι προσωρινή.",
+    )
 }

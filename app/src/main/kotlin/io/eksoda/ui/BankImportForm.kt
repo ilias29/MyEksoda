@@ -27,6 +27,9 @@ import java.math.BigDecimal
 
 private const val ZIP_SIGNATURE_FIRST: Byte = 80
 private const val ZIP_SIGNATURE_SECOND: Byte = 75
+private const val BANK_IMPORT_MAX_BYTES = 4_000_000
+private const val ZIP_SIGNATURE_LENGTH = 4
+private const val BANK_MAPPING_COLUMN_COUNT = 4
 
 @Composable
 internal fun BankImportForm(model: AppViewModel) {
@@ -173,9 +176,11 @@ private suspend fun readBankPreview(
     account: String,
 ) = withContext(model.ioDispatcher) {
     val data = requireNotNull(resolver.openInputStream(uri)).use {
-        BankWorkbook.readLimited(it, 4_000_000)
+        BankWorkbook.readLimited(it, BANK_IMPORT_MAX_BYTES)
     }
-    if (data.size >= 4 && data[0] == ZIP_SIGNATURE_FIRST && data[1] == ZIP_SIGNATURE_SECOND) {
+    if (data.size >= ZIP_SIGNATURE_LENGTH &&
+        data[0] == ZIP_SIGNATURE_FIRST && data[1] == ZIP_SIGNATURE_SECOND
+    ) {
         val rows = BankWorkbook.rows(
             data,
             mapping.date,
@@ -209,15 +214,17 @@ private fun bankMapping(
 ): CsvMapping {
     val indices = columns.split(',').map { it.trim().toInt() - 1 }
     require(
-        indices.size == 4 && indices.distinct().size == 4 && indices.all {
+        indices.size == BANK_MAPPING_COLUMN_COUNT &&
+            indices.distinct().size == BANK_MAPPING_COLUMN_COUNT && indices.all {
             it >= 0
         },
     )
+    val (date, description, amount, reference) = indices
     return CsvMapping(
-        indices[0],
-        indices[1],
-        indices[2],
-        indices[3],
+        date,
+        description,
+        amount,
+        reference,
         delimiter.single(),
         decimal.single(),
         pattern,

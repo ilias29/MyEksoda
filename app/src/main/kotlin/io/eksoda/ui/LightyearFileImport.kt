@@ -32,7 +32,6 @@ internal fun LightyearFileImport(model: AppViewModel) {
     val context = LocalContext.current
     val resolver = context.contentResolver
     var notify by remember { mutableStateOf(false) }
-    var complete by remember { mutableStateOf(false) }
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             notify =
@@ -42,12 +41,9 @@ internal fun LightyearFileImport(model: AppViewModel) {
     var preview by remember { mutableStateOf<LightyearSnapshotImport?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    var page by remember { mutableIntStateOf(0) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             preview = null
-            page = 0
-            complete = false
             busy = true
             scope.launch {
                 try {
@@ -116,82 +112,35 @@ internal fun LightyearFileImport(model: AppViewModel) {
         }) { Text("Επιλογή αρχείου CSV") }
         Text(message)
         preview?.let { data ->
-            if (data is LightyearSnapshotImport.Valuations) {
-                Row {
-                    Checkbox(complete, { complete = it }, enabled = !busy)
-                    Text(
-                        "Επιβεβαιώνω ότι κάθε ημερομηνία περιλαμβάνει ΟΛΕΣ τις θέσεις " +
-                            "και όλα τα μετρητά, με σωστές ισοτιμίες.",
-                    )
-                }
-            }
-            val lines = when (data) {
-                is LightyearSnapshotImport.Valuations -> data.rows.map {
-                    "${it.date} · υπολογισμένη αξία ${csvEuro(
-                        it.valueMinor,
-                    )} · καταθέσεις ${csvEuro(
-                        it.depositedMinor,
-                    )} · αναλήψεις ${csvEuro(it.withdrawnMinor)}"
-                } + data.holdings.map {
-                    "${it.day} · ${it.instrument} · ${it.quantity} · ${csvEuro(it.valueMinor)}"
-                }
-
-                is LightyearSnapshotImport.Dividends -> data.rows.map {
-                    "${it.day} · ${it.instrument} · ${it.gross} ${it.currency} · καθαρό ${csvEuro(
-                        it.netMinor,
-                    )}"
-                }
-
-                is LightyearSnapshotImport.Portfolio -> data.rows.map {
-                    "${it.date} · ${csvEuro(
-                        it.valueMinor,
-                    )} · καταθέσεις ${csvEuro(
-                        it.depositedMinor,
-                    )} · αναλήψεις ${csvEuro(it.withdrawnMinor)}"
-                }
-
-                is LightyearSnapshotImport.Holdings -> data.rows.map {
-                    "${it.day} · ${it.instrument} · ${it.quantity} · ${csvEuro(
-                        it.valueMinor,
-                    )} · κόστος ${it.costMinor?.let(::csvEuro) ?: "άγνωστο"}"
-                }
-            }
-            Text("Εγγραφές: ${lines.size}")
-            lines.drop(page * 10).take(10).forEach { Text(it) }
-            if (page > 0) TextButton(enabled = !busy, onClick = { page-- }) { Text("Προηγούμενες") }
-            if ((page + 1) * 10 <
-                lines.size
-            ) {
-                TextButton(enabled = !busy, onClick = { page++ }) { Text("Επόμενες") }
-            }
-            val canImport = !busy && (data !is LightyearSnapshotImport.Valuations || complete)
-            Button(enabled = canImport, onClick = {
-                busy = true
-                scope.launch {
-                    try {
-                        val inserted = model.importLightyearSnapshots(data)
-                        message =
-                            "Νέες εγγραφές: $inserted · ήδη καταχωρισμένες: " +
-                            "${lines.size - inserted}"
-                        preview = null
-                        if (notify &&
-                            inserted > 0
-                        ) {
-                            runCatching { LightyearNotifications.imported(context) }
+            LightyearImportPreview(
+                data,
+                busy,
+                onImport = { size ->
+                    busy = true
+                    scope.launch {
+                        try {
+                            val inserted = model.importLightyearSnapshots(data)
+                            message =
+                                "Νέες εγγραφές: $inserted · ήδη καταχωρισμένες: " +
+                                "${size - inserted}"
+                            preview = null
+                            if (notify && inserted > 0) {
+                                runCatching { LightyearNotifications.imported(context) }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: IllegalArgumentException) {
+                            message = uiFailure(
+                                "Η εισαγωγή ακυρώθηκε. Έλεγξε αντικρουόμενες αποτιμήσεις ή καταθέσεις.",
+                                e,
+                            )
+                        } finally {
+                            busy = false
                         }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: IllegalArgumentException) {
-                        message = uiFailure(
-                            "Η εισαγωγή ακυρώθηκε. Έλεγξε αντικρουόμενες αποτιμήσεις ή καταθέσεις.",
-                            e,
-                        )
-                    } finally {
-                        busy = false
                     }
-                }
-            }) { Text("Επιβεβαίωση εισαγωγής (${lines.size})") }
-            TextButton(enabled = !busy, onClick = { preview = null }) { Text("Ακύρωση") }
+                },
+                onCancel = { preview = null },
+            )
         }
         Text(
             "Οι ίδιες εγγραφές παραλείπονται. Διαφορετική τιμή για υπάρχουσα " +
@@ -199,6 +148,70 @@ internal fun LightyearFileImport(model: AppViewModel) {
                 "κανένα αρχείο σε διακομιστή.",
         )
     }
+}
+
+@Composable
+private fun LightyearImportPreview(
+    data: LightyearSnapshotImport,
+    busy: Boolean,
+    onImport: (Int) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var complete by remember { mutableStateOf(false) }
+    var page by remember { mutableIntStateOf(0) }
+    if (data is LightyearSnapshotImport.Valuations) {
+        Row {
+            Checkbox(complete, { complete = it }, enabled = !busy)
+            Text(
+                "Επιβεβαιώνω ότι κάθε ημερομηνία περιλαμβάνει ΟΛΕΣ τις θέσεις " +
+                    "και όλα τα μετρητά, με σωστές ισοτιμίες.",
+            )
+        }
+    }
+    val lines = when (data) {
+        is LightyearSnapshotImport.Valuations -> data.rows.map {
+            "${it.date} · υπολογισμένη αξία ${csvEuro(
+                it.valueMinor,
+            )} · καταθέσεις ${csvEuro(
+                it.depositedMinor,
+            )} · αναλήψεις ${csvEuro(it.withdrawnMinor)}"
+        } + data.holdings.map {
+            "${it.day} · ${it.instrument} · ${it.quantity} · ${csvEuro(it.valueMinor)}"
+        }
+
+        is LightyearSnapshotImport.Dividends -> data.rows.map {
+            "${it.day} · ${it.instrument} · ${it.gross} ${it.currency} · καθαρό ${csvEuro(
+                it.netMinor,
+            )}"
+        }
+
+        is LightyearSnapshotImport.Portfolio -> data.rows.map {
+            "${it.date} · ${csvEuro(
+                it.valueMinor,
+            )} · καταθέσεις ${csvEuro(
+                it.depositedMinor,
+            )} · αναλήψεις ${csvEuro(it.withdrawnMinor)}"
+        }
+
+        is LightyearSnapshotImport.Holdings -> data.rows.map {
+            "${it.day} · ${it.instrument} · ${it.quantity} · ${csvEuro(
+                it.valueMinor,
+            )} · κόστος ${it.costMinor?.let(::csvEuro) ?: "άγνωστο"}"
+        }
+    }
+    Text("Εγγραφές: ${lines.size}")
+    lines.drop(page * 10).take(10).forEach { Text(it) }
+    if (page > 0) TextButton(enabled = !busy, onClick = { page-- }) { Text("Προηγούμενες") }
+    if ((page + 1) * 10 <
+        lines.size
+    ) {
+        TextButton(enabled = !busy, onClick = { page++ }) { Text("Επόμενες") }
+    }
+    val canImport = !busy && (data !is LightyearSnapshotImport.Valuations || complete)
+    Button(enabled = canImport, onClick = { onImport(lines.size) }) {
+        Text("Επιβεβαίωση εισαγωγής (${lines.size})")
+    }
+    TextButton(enabled = !busy, onClick = onCancel) { Text("Ακύρωση") }
 }
 
 private fun csvEuro(value: Long) = BigDecimal.valueOf(value, 2).toPlainString() + " €"

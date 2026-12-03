@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.eksoda.core.database.entity.HoldingSnapshotRow
 import io.eksoda.core.database.entity.PortfolioSnapshotRow
 import io.eksoda.engine.finance.BankLedger
 import io.eksoda.engine.finance.PortfolioAssessment
@@ -69,74 +70,7 @@ internal fun LightyearPanel(model: AppViewModel) {
             else -> {
                 val (portfolio, holdings) = data
                 val latest = portfolio.firstOrNull()?.snapshot()
-                if (latest != null) {
-                    Text("Αξία χαρτοφυλακίου μαζί με μετρητά · ${latest.date}")
-                    Text(
-                        investEuro(BigDecimal.valueOf(latest.valueMinor)),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    Text("Καθαρές καταθέσεις: " + investEuro(latest.netFundingMinor))
-                    Text(
-                        "Συνολικό αποτέλεσμα έναντι καθαρών καταθέσεων: " +
-                            investEuro(latest.gainMinor),
-                    )
-                    val previous = portfolio.getOrNull(1)?.snapshot()
-                    val status = runCatching {
-                        PortfolioAssessment.assess(latest, previous)
-                    }.getOrNull()
-                    if (status == null) {
-                        Text("Έλεγξε τη συνέπεια του ιστορικού.")
-                    } else {
-                        Text(
-                            when (status.totalDirection) {
-                                PortfolioDirection.UP -> "Συνολικά: θετικό αποτέλεσμα"
-                                PortfolioDirection.DOWN -> "Συνολικά: αρνητικό αποτέλεσμα"
-                                PortfolioDirection.FLAT -> "Συνολικά: χωρίς κέρδος ή ζημία"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        if (previous == null) {
-                            Text("Πρώτη αποτίμηση. Χρειάζεται δεύτερο αρχείο για σύγκριση.")
-                        } else {
-                            val label = when (status.recentDirection) {
-                                PortfolioDirection.UP -> "Ανοδική πορεία"
-                                PortfolioDirection.DOWN -> "Πτωτική πορεία"
-                                PortfolioDirection.FLAT -> "Σταθερή πορεία"
-                                null -> "Ανεπαρκή στοιχεία"
-                            }
-                            Text(
-                                "$label · από ${previous.date} έως ${latest.date}",
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            status.recentGainMinor?.let {
-                                Text("Μεταβολή χωρίς καθαρές καταθέσεις: " + investEuro(it))
-                            }
-                            status.recentPercent?.let { Text("Μεταβολή: ${it.toPlainString()}%") }
-                            if (status.hasCashFlows) {
-                                Text(
-                                    "Υπήρξαν καταθέσεις ή αναλήψεις. Δεν υπολογίζεται " +
-                                        "ποσοστιαία απόδοση χωρίς τον χρόνο των κινήσεων.",
-                                )
-                            }
-                        }
-                        Text(
-                            "Η ένδειξη περιγράφει το αποτέλεσμα, όχι την ποιότητα ή " +
-                                "τον κίνδυνο της στρατηγικής.",
-                        )
-                    }
-                    Text("Ιστορικό αποτιμήσεων")
-                    portfolio.take(historyCount).forEach {
-                        Text(
-                            it.day + " · " + investEuro(BigDecimal.valueOf(it.valueMinor)) +
-                                " · αποτέλεσμα " + investEuro(it.snapshot().gainMinor),
-                        )
-                    }
-                    if (portfolio.size >
-                        historyCount
-                    ) {
-                        TextButton(onClick = { historyCount += 10 }) { Text("Περισσότερες") }
-                    }
-                }
+                LightyearPortfolioSummary(portfolio, historyCount, onMore = { historyCount += 10 })
                 TextButton(enabled = !busy, onClick = {
                     portfolioForm = !portfolioForm
                     if (portfolioForm && latest != null) {
@@ -197,25 +131,7 @@ internal fun LightyearPanel(model: AppViewModel) {
                     "Τελευταίες παρατηρήσεις ανά τίτλο",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                holdings.groupBy { it.instrument }.forEach { (id, history) ->
-                    val row = history.first()
-                    Text("$id · ${row.day} · ${row.quantity} τεμάχια")
-                    Text("Αξία: " + investEuro(BigDecimal.valueOf(row.valueMinor)))
-                    row.costMinor?.let {
-                        Text(
-                            "Μη πραγματοποιημένο αποτέλεσμα (βάσει δηλωμένου κόστους): " +
-                                investEuro(
-                                    BigDecimal.valueOf(row.valueMinor) - BigDecimal.valueOf(it),
-                                ),
-                        )
-                    }
-                    history.getOrNull(1)?.let { previous ->
-                        Text(
-                            "Προηγούμενη αξία ${previous.day}: " +
-                                investEuro(BigDecimal.valueOf(previous.valueMinor)),
-                        )
-                    }
-                }
+                LightyearHoldingsHistory(holdings)
                 TextButton(enabled = !busy, onClick = {
                     holdingForm = !holdingForm
                 }) { Text("Καταχώριση τίτλου") }
@@ -275,6 +191,106 @@ internal fun LightyearPanel(model: AppViewModel) {
                 "Για αποτέλεσμα από την έναρξη απαιτούνται πλήρεις καταθέσεις και " +
                 "αναλήψεις, χωρίς μη καταγεγραμμένες μεταφορές τίτλων.",
         )
+    }
+}
+
+@Composable
+private fun LightyearPortfolioSummary(
+    portfolio: List<PortfolioSnapshotRow>,
+    historyCount: Int,
+    onMore: () -> Unit,
+) {
+    val latest = portfolio.firstOrNull()?.snapshot()
+    if (latest != null) {
+        Text("Αξία χαρτοφυλακίου μαζί με μετρητά · ${latest.date}")
+        Text(
+            investEuro(BigDecimal.valueOf(latest.valueMinor)),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text("Καθαρές καταθέσεις: " + investEuro(latest.netFundingMinor))
+        Text(
+            "Συνολικό αποτέλεσμα έναντι καθαρών καταθέσεων: " +
+                investEuro(latest.gainMinor),
+        )
+        val previous = portfolio.getOrNull(1)?.snapshot()
+        val status = runCatching {
+            PortfolioAssessment.assess(latest, previous)
+        }.getOrNull()
+        if (status == null) {
+            Text("Έλεγξε τη συνέπεια του ιστορικού.")
+        } else {
+            Text(
+                when (status.totalDirection) {
+                    PortfolioDirection.UP -> "Συνολικά: θετικό αποτέλεσμα"
+                    PortfolioDirection.DOWN -> "Συνολικά: αρνητικό αποτέλεσμα"
+                    PortfolioDirection.FLAT -> "Συνολικά: χωρίς κέρδος ή ζημία"
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (previous == null) {
+                Text("Πρώτη αποτίμηση. Χρειάζεται δεύτερο αρχείο για σύγκριση.")
+            } else {
+                val label = when (status.recentDirection) {
+                    PortfolioDirection.UP -> "Ανοδική πορεία"
+                    PortfolioDirection.DOWN -> "Πτωτική πορεία"
+                    PortfolioDirection.FLAT -> "Σταθερή πορεία"
+                    null -> "Ανεπαρκή στοιχεία"
+                }
+                Text(
+                    "$label · από ${previous.date} έως ${latest.date}",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                status.recentGainMinor?.let {
+                    Text("Μεταβολή χωρίς καθαρές καταθέσεις: " + investEuro(it))
+                }
+                status.recentPercent?.let { Text("Μεταβολή: ${it.toPlainString()}%") }
+                if (status.hasCashFlows) {
+                    Text(
+                        "Υπήρξαν καταθέσεις ή αναλήψεις. Δεν υπολογίζεται " +
+                            "ποσοστιαία απόδοση χωρίς τον χρόνο των κινήσεων.",
+                    )
+                }
+            }
+            Text(
+                "Η ένδειξη περιγράφει το αποτέλεσμα, όχι την ποιότητα ή " +
+                    "τον κίνδυνο της στρατηγικής.",
+            )
+        }
+        Text("Ιστορικό αποτιμήσεων")
+        portfolio.take(historyCount).forEach {
+            Text(
+                it.day + " · " + investEuro(BigDecimal.valueOf(it.valueMinor)) +
+                    " · αποτέλεσμα " + investEuro(it.snapshot().gainMinor),
+            )
+        }
+        if (portfolio.size >
+            historyCount
+        ) {
+            TextButton(onClick = { onMore() }) { Text("Περισσότερες") }
+        }
+    }
+}
+
+@Composable
+private fun LightyearHoldingsHistory(holdings: List<HoldingSnapshotRow>) {
+    holdings.groupBy { it.instrument }.forEach { (id, history) ->
+        val row = history.first()
+        Text("$id · ${row.day} · ${row.quantity} τεμάχια")
+        Text("Αξία: " + investEuro(BigDecimal.valueOf(row.valueMinor)))
+        row.costMinor?.let {
+            Text(
+                "Μη πραγματοποιημένο αποτέλεσμα (βάσει δηλωμένου κόστους): " +
+                    investEuro(
+                        BigDecimal.valueOf(row.valueMinor) - BigDecimal.valueOf(it),
+                    ),
+            )
+        }
+        history.getOrNull(1)?.let { previous ->
+            Text(
+                "Προηγούμενη αξία ${previous.day}: " +
+                    investEuro(BigDecimal.valueOf(previous.valueMinor)),
+            )
+        }
     }
 }
 
