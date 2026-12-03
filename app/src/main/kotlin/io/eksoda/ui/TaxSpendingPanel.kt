@@ -296,10 +296,12 @@ private fun TaxReviewList(
                                 ) {
                                     throw e
                                 } catch (e: IllegalArgumentException) {
-                                    onMessage(uiFailure(
-                                        "Η κίνηση άλλαξε ή δεν αποθηκεύτηκε.",
-                                        e,
-                                    ))
+                                    onMessage(
+                                        uiFailure(
+                                            "Η κίνηση άλλαξε ή δεν αποθηκεύτηκε.",
+                                            e,
+                                        ),
+                                    )
                                 } finally {
                                     onBusy(false)
                                 }
@@ -323,7 +325,8 @@ private fun TaxReviewList(
         ) {
             TextButton(onClick = { page = start / 10 + 1 }) { Text("Επόμενες") }
         }
-    }}
+    }
+}
 
 private fun taxEuro(minor: BigDecimal) =
     minor.movePointLeft(2).toPlainString().replace('.', ',') + " €"

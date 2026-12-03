@@ -322,10 +322,12 @@ private fun NetWorthEditor(
             ) {
                 throw e
             } catch (e: IllegalArgumentException) {
-                onMessage(uiFailure(
-                    "Η αποθήκευση απέτυχε. Επανέλεγξε τα υπόλοιπα και την ημερομηνία.",
-                    e,
-                ))
+                onMessage(
+                    uiFailure(
+                        "Η αποθήκευση απέτυχε. Επανέλεγξε τα υπόλοιπα και την ημερομηνία.",
+                        e,
+                    ),
+                )
             } finally {
                 busy = false
             }

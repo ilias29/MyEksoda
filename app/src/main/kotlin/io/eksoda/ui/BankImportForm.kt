@@ -216,8 +216,8 @@ private fun bankMapping(
     require(
         indices.size == BANK_MAPPING_COLUMN_COUNT &&
             indices.distinct().size == BANK_MAPPING_COLUMN_COUNT && indices.all {
-            it >= 0
-        },
+                it >= 0
+            },
     )
     val (date, description, amount, reference) = indices
     return CsvMapping(
