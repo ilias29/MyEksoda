@@ -183,31 +183,31 @@ private suspend fun readBankPreview(
     mapping: CsvMapping,
     account: String,
 ) = withContext(model.ioDispatcher) {
-        val data = requireNotNull(resolver.openInputStream(uri)).use {
-            BankWorkbook.readLimited(it, 4_000_000)
-        }
-        if (data.size >= 4 && data[0] == 80.toByte() && data[1] == 75.toByte()) {
-            val rows = BankWorkbook.rows(
-                data,
-                mapping.date,
-                mapping.amount,
-                mapping.decimalSeparator,
-                mapping.datePattern,
-            )
-            BankCsv.previewRows(rows, account, mapping)
-        } else if (LegacyBankWorkbook.matches(data)) {
-            val rows = LegacyBankWorkbook.rows(
-                data,
-                mapping.date,
-                mapping.amount,
-                mapping.decimalSeparator,
-                mapping.datePattern,
-            )
-            BankCsv.previewRows(rows, account, mapping)
-        } else {
-            val csv = Charsets.UTF_8.newDecoder().decode(
-                java.nio.ByteBuffer.wrap(data),
-            ).toString()
-            BankCsv.preview(csv, account, mapping)
-        }
+    val data = requireNotNull(resolver.openInputStream(uri)).use {
+        BankWorkbook.readLimited(it, 4_000_000)
+    }
+    if (data.size >= 4 && data[0] == 80.toByte() && data[1] == 75.toByte()) {
+        val rows = BankWorkbook.rows(
+            data,
+            mapping.date,
+            mapping.amount,
+            mapping.decimalSeparator,
+            mapping.datePattern,
+        )
+        BankCsv.previewRows(rows, account, mapping)
+    } else if (LegacyBankWorkbook.matches(data)) {
+        val rows = LegacyBankWorkbook.rows(
+            data,
+            mapping.date,
+            mapping.amount,
+            mapping.decimalSeparator,
+            mapping.datePattern,
+        )
+        BankCsv.previewRows(rows, account, mapping)
+    } else {
+        val csv = Charsets.UTF_8.newDecoder().decode(
+            java.nio.ByteBuffer.wrap(data),
+        ).toString()
+        BankCsv.preview(csv, account, mapping)
+    }
 }
