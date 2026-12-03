@@ -1,5 +1,7 @@
 package io.eksoda.ui
 
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Button
@@ -58,35 +60,7 @@ internal fun BankImportForm(model: AppViewModel) {
                         decimal.single(),
                         pattern,
                     )
-                    val result = withContext(model.ioDispatcher) {
-                        val data = requireNotNull(resolver.openInputStream(uri)).use {
-                            BankWorkbook.readLimited(it, 4_000_000)
-                        }
-                        if (data.size >= 4 && data[0] == 80.toByte() && data[1] == 75.toByte()) {
-                            val rows = BankWorkbook.rows(
-                                data,
-                                mapping.date,
-                                mapping.amount,
-                                mapping.decimalSeparator,
-                                mapping.datePattern,
-                            )
-                            BankCsv.previewRows(rows, account.trim(), mapping)
-                        } else if (LegacyBankWorkbook.matches(data)) {
-                            val rows = LegacyBankWorkbook.rows(
-                                data,
-                                mapping.date,
-                                mapping.amount,
-                                mapping.decimalSeparator,
-                                mapping.datePattern,
-                            )
-                            BankCsv.previewRows(rows, account.trim(), mapping)
-                        } else {
-                            val csv = Charsets.UTF_8.newDecoder().decode(
-                                java.nio.ByteBuffer.wrap(data),
-                            ).toString()
-                            BankCsv.preview(csv, account.trim(), mapping)
-                        }
-                    }
+                    val result = readBankPreview(resolver, uri, model, mapping, account.trim())
                     val problem = result.problems.firstOrNull()
                     if (problem != null) {
                         message = "Έλεγξε την εγγραφή " + problem.line
@@ -200,4 +174,40 @@ internal fun BankImportForm(model: AppViewModel) {
         }) { Text("Αποθήκευση όλων (" + preview.size + ")") }
     }
     if (history.isNotEmpty()) BankHistory(history, model)
+}
+
+private suspend fun readBankPreview(
+    resolver: ContentResolver,
+    uri: Uri,
+    model: AppViewModel,
+    mapping: CsvMapping,
+    account: String,
+) = withContext(model.ioDispatcher) {
+        val data = requireNotNull(resolver.openInputStream(uri)).use {
+            BankWorkbook.readLimited(it, 4_000_000)
+        }
+        if (data.size >= 4 && data[0] == 80.toByte() && data[1] == 75.toByte()) {
+            val rows = BankWorkbook.rows(
+                data,
+                mapping.date,
+                mapping.amount,
+                mapping.decimalSeparator,
+                mapping.datePattern,
+            )
+            BankCsv.previewRows(rows, account, mapping)
+        } else if (LegacyBankWorkbook.matches(data)) {
+            val rows = LegacyBankWorkbook.rows(
+                data,
+                mapping.date,
+                mapping.amount,
+                mapping.decimalSeparator,
+                mapping.datePattern,
+            )
+            BankCsv.previewRows(rows, account, mapping)
+        } else {
+            val csv = Charsets.UTF_8.newDecoder().decode(
+                java.nio.ByteBuffer.wrap(data),
+            ).toString()
+            BankCsv.preview(csv, account, mapping)
+        }
 }
