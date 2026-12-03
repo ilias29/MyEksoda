@@ -281,19 +281,13 @@ private fun NetWorthEditor(
         enabled = !busy,
         label = { Text("Λοιπές οφειλές, κάρτες και αρνητικά υπόλοιπα") },
     )
-    val preview = runCatching {
-        NetWorthSnapshot(
-            checkNotNull(parsedDay),
-            worthAmount(bank),
-            worthAmount(cash),
-            if (auto) checkNotNull(autoValue) else worthAmount(investments),
-            worthAmount(otherAssets),
-            worthAmount(loans),
-            worthAmount(otherDebts),
-            auto,
-        )
-            .also { require(!it.day.isAfter(LocalDate.now())) }
-    }.getOrNull()
+    val preview = worthPreview(
+        parsedDay,
+        WorthAssets(bank, cash, investments, otherAssets),
+        WorthDebts(loans, otherDebts),
+        auto,
+        autoValue,
+    )
     // Reset confirmation if source data changes, even without a field edit.
     LaunchedEffect(preview, existing) { reviewed = false }
     preview?.let {
@@ -334,6 +328,34 @@ private fun NetWorthEditor(
         }
     }) { Text("Αποθήκευση καθαρής περιουσίας") }
 }
+
+private data class WorthAssets(
+    val bank: String,
+    val cash: String,
+    val investments: String,
+    val other: String,
+)
+
+private data class WorthDebts(val loans: String, val other: String)
+
+private fun worthPreview(
+    day: LocalDate?,
+    assets: WorthAssets,
+    debts: WorthDebts,
+    auto: Boolean,
+    autoValue: Long?,
+): NetWorthSnapshot? = runCatching {
+    NetWorthSnapshot(
+        checkNotNull(day),
+        worthAmount(assets.bank),
+        worthAmount(assets.cash),
+        if (auto) checkNotNull(autoValue) else worthAmount(assets.investments),
+        worthAmount(assets.other),
+        worthAmount(debts.loans),
+        worthAmount(debts.other),
+        auto,
+    ).also { require(!it.day.isAfter(LocalDate.now())) }
+}.getOrNull()
 
 private fun NetWorthRow.worth() = NetWorthSnapshot(
     LocalDate.parse(day),

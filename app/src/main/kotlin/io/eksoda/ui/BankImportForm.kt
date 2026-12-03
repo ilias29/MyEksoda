@@ -30,6 +30,8 @@ private const val ZIP_SIGNATURE_SECOND: Byte = 75
 private const val BANK_IMPORT_MAX_BYTES = 4_000_000
 private const val ZIP_SIGNATURE_LENGTH = 4
 private const val BANK_MAPPING_COLUMN_COUNT = 4
+private const val BANK_AMOUNT_COLUMN_INDEX = 2
+private const val BANK_REFERENCE_COLUMN_INDEX = 3
 
 @Composable
 internal fun BankImportForm(model: AppViewModel) {
@@ -219,12 +221,11 @@ private fun bankMapping(
                 it >= 0
             },
     )
-    val (date, description, amount, reference) = indices
     return CsvMapping(
-        date,
-        description,
-        amount,
-        reference,
+        indices[0],
+        indices[1],
+        indices[BANK_AMOUNT_COLUMN_INDEX],
+        indices[BANK_REFERENCE_COLUMN_INDEX],
         delimiter.single(),
         decimal.single(),
         pattern,
