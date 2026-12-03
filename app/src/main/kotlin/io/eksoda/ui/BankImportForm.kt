@@ -25,6 +25,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 
+private const val ZIP_SIGNATURE_FIRST: Byte = 80
+private const val ZIP_SIGNATURE_SECOND: Byte = 75
+
 @Composable
 internal fun BankImportForm(model: AppViewModel) {
     var account by remember { mutableStateOf("") }
@@ -45,21 +48,7 @@ internal fun BankImportForm(model: AppViewModel) {
             preview = emptyList()
             scope.launch {
                 try {
-                    val indices = columns.split(',').map { it.trim().toInt() - 1 }
-                    require(
-                        indices.size == 4 && indices.distinct().size == 4 && indices.all {
-                            it >= 0
-                        },
-                    )
-                    val mapping = CsvMapping(
-                        indices[0],
-                        indices[1],
-                        indices[2],
-                        indices[3],
-                        delimiter.single(),
-                        decimal.single(),
-                        pattern,
-                    )
+                    val mapping = bankMapping(columns, delimiter, decimal, pattern)
                     val result = readBankPreview(resolver, uri, model, mapping, account.trim())
                     val problem = result.problems.firstOrNull()
                     if (problem != null) {
@@ -186,7 +175,7 @@ private suspend fun readBankPreview(
     val data = requireNotNull(resolver.openInputStream(uri)).use {
         BankWorkbook.readLimited(it, 4_000_000)
     }
-    if (data.size >= 4 && data[0] == 80.toByte() && data[1] == 75.toByte()) {
+    if (data.size >= 4 && data[0] == ZIP_SIGNATURE_FIRST && data[1] == ZIP_SIGNATURE_SECOND) {
         val rows = BankWorkbook.rows(
             data,
             mapping.date,
@@ -210,4 +199,27 @@ private suspend fun readBankPreview(
         ).toString()
         BankCsv.preview(csv, account, mapping)
     }
+}
+
+private fun bankMapping(
+    columns: String,
+    delimiter: String,
+    decimal: String,
+    pattern: String,
+): CsvMapping {
+    val indices = columns.split(',').map { it.trim().toInt() - 1 }
+    require(
+        indices.size == 4 && indices.distinct().size == 4 && indices.all {
+            it >= 0
+        },
+    )
+    return CsvMapping(
+        indices[0],
+        indices[1],
+        indices[2],
+        indices[3],
+        delimiter.single(),
+        decimal.single(),
+        pattern,
+    )
 }
