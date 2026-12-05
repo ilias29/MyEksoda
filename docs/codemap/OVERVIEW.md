@@ -154,10 +154,10 @@ Text helpers (stored keys depend on their exact behavior; reuse them, don't rein
   another phone by sync.
   Local to the phone (`SyncEntities.kt`): sync_peer (paired phones) and sync_event (the sync
   history); never backed up and never synced.
-- `EksodaDatabase` version **7**, `exportSchema = true`; schema JSON in
+- `EksodaDatabase` version **8**, `exportSchema = true`; schema JSON in
   `core/database/schemas/`. Version 4 shipped in 0.1.1, so **every schema change needs a
   migration** that keeps the data: an `AutoMigration` when Room can derive it (4 → 5 and
-  5 → 6 and 6 → 7 are), else a manual `Migration`, plus a case in `core/database` `MigrationTest`
+  5 → 6, 6 → 7 and 7 → 8 are), else a manual `Migration`, plus a case in `core/database` `MigrationTest`
   (`MigrationTestHelper` on Robolectric, schemas as test assets). There is no destructive
   fallback: a missing migration fails to open. A new table also goes in `BackupArchive.TABLES`
   (household data) or `BackupArchive.LOCAL_TABLES` (about this phone: not exported, left as it

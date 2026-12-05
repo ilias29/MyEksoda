@@ -19,7 +19,11 @@ Add investment account imports, trades, dividends, fees, currencies, holdings, c
 ## Acceptance tests
 Repeated imports are idempotent; ambiguous identical payments are not silently merged; transfers net to zero in spending reports; linked receipts count once; refunds reduce relevant expenses; discounts reconcile with payable totals; investment funding does not count as spending; existing QR and budget workflows remain functional. No credentials, analytics or remote financial-data uploads. Use anonymized sample statements to validate each bank/broker format.
 
-Status: planning only; no implementation or build yet.
+Status (2026-12-05): the offline finance candidate is implemented and its full CI and debug
+build passed. A separately signed release candidate is being validated. Native bank/broker
+exports, real-device installation and the complete v1.0 acceptance gates remain pending;
+the listed acceptance tests describe the intended behavior, not blanket verification of
+every institution's real statements.
 
 ## Unified account view and optional bank connection (requested 2026-12-05)
 
