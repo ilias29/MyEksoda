@@ -64,10 +64,12 @@ public object SpendingClassifier {
         )
             .replace(Regex("\\p{M}+"), "").uppercase(java.util.Locale.ROOT)
         return when {
-            Regex("\\b(ΕΝΟΙΚΙΟ|ΕΝΟΙΚΙΑ|RENT)\\b").containsMatchIn(text) -> SpendingCategory.RENT
+            Regex("(?U)\\b(ΕΝΟΙΚΙΟ|ΕΝΟΙΚΙΑ|RENT)\\b")
+                .containsMatchIn(text) -> SpendingCategory.RENT
 
             Regex(
-                "\\b(ΔΟΣΗ ΔΑΝΕΙΟΥ|ΔΟΣΗ ΣΤΕΓΑΣΤΙΚΟΥ|LOAN PAYMENT|LOAN INSTALMENT|LOAN INSTALLMENT)\\b",
+                "(?U)\\b(ΔΟΣΗ ΔΑΝΕΙΟΥ|ΔΟΣΗ ΣΤΕΓΑΣΤΙΚΟΥ|" +
+                    "LOAN PAYMENT|LOAN INSTALMENT|LOAN INSTALLMENT)\\b",
             )
                 .containsMatchIn(text) -> SpendingCategory.LOAN_PAYMENT
 
