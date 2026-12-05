@@ -6,6 +6,41 @@ import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.eksoda.core.data.di.IoDispatcher
 import io.eksoda.core.data.repository.HouseholdRepository
+import io.eksoda.core.database.dao.ReceiptBankMatch
+import io.eksoda.core.database.dao.TaxBankMovement
+import io.eksoda.core.database.entity.AnnualTaxPlanRow
+import io.eksoda.core.database.entity.BankRow
+import io.eksoda.core.database.entity.CashRow
+import io.eksoda.core.database.entity.DividendRow
+import io.eksoda.core.database.entity.HoldingSnapshotRow
+import io.eksoda.core.database.entity.MonthlyPlanRow
+import io.eksoda.core.database.entity.NetWorthRow
+import io.eksoda.core.database.entity.PaydayPlanRow
+import io.eksoda.core.database.entity.PlannedPaymentRow
+import io.eksoda.core.database.entity.PortfolioSnapshotRow
+import io.eksoda.core.database.entity.SubscriptionRow
+import io.eksoda.engine.finance.AnnualTaxPlan
+import io.eksoda.engine.finance.BankMovement
+import io.eksoda.engine.finance.FinanceAdviceInput
+import io.eksoda.engine.finance.FinanceAdvisor
+import io.eksoda.engine.finance.FinanceSource
+import io.eksoda.engine.finance.LedgerEntry
+import io.eksoda.engine.finance.LightyearSnapshotImport
+import io.eksoda.engine.finance.ManualCashEntry
+import io.eksoda.engine.finance.MonthlyLedger
+import io.eksoda.engine.finance.MonthlyPlan
+import io.eksoda.engine.finance.MovementKind
+import io.eksoda.engine.finance.NetWorthSnapshot
+import io.eksoda.engine.finance.PaydayCalendar
+import io.eksoda.engine.finance.PaydayPlan
+import io.eksoda.engine.finance.PaymentState
+import io.eksoda.engine.finance.PaymentType
+import io.eksoda.engine.finance.PlannedPayment
+import io.eksoda.engine.finance.PortfolioSnapshot
+import io.eksoda.engine.finance.SpendingCategory
+import io.eksoda.engine.finance.SubscriptionRecord
+import io.eksoda.engine.finance.Subscriptions
+import io.eksoda.engine.finance.TaxReview
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +52,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 enum class AppState {
@@ -45,14 +83,159 @@ sealed interface AppLaunch {
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
+    internal val database: Lazy<io.eksoda.core.database.EksodaDatabase>,
     households: Lazy<HouseholdRepository>,
-    @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    @IoDispatcher internal val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     val state: StateFlow<AppState> = flow { emitAll(households.get().household) }
         .map { if (it == null) AppState.ONBOARDING else AppState.READY }
         .catch { emit(AppState.UNAVAILABLE) }
         .flowOn(ioDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppState.LOADING)
+
+    fun monthlyPlan(month: YearMonth) = flow {
+        emitAll(database.get().cashDao().monthlyPlan(month.toString()))
+    }.map { row ->
+        Result.success(
+            row?.let {
+                MonthlyPlan(it.spendingLimitMinor, it.expectedIncomeMinor, it.savingsGoalMinor)
+            },
+        )
+    }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
+
+    fun monthlyOverview(month: YearMonth, today: LocalDate) = flow {
+        val end = minOf(month.atEndOfMonth(), today)
+        emitAll(
+            database.get().cashDao().monthlyMovements(month.atDay(1).toString(), end.toString()),
+        )
+    }.map { rows ->
+        val entries = rows.map { row ->
+            LedgerEntry(
+                FinanceSource.valueOf(row.source),
+                BankMovement(
+                    row.account,
+                    LocalDate.parse(row.day),
+                    row.description,
+                    row.amountMinor,
+                    MovementKind.valueOf(row.kind),
+                    category = SpendingCategory.valueOf(row.category),
+                ),
+            )
+        }
+        val overview = MonthlyLedger.summarize(month, entries)
+        // Evaluate derived totals here so any arithmetic failure reaches the error state.
+        overview.netFlowMinor
+        Result.success(overview)
+    }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
+
+    fun receiptMatches(month: YearMonth) = flow {
+        val dao = database.get().cashDao()
+        val start = month.atDay(1).toString()
+        val end = month.atEndOfMonth().toString()
+        emitAll(
+            kotlinx.coroutines.flow.combine(
+                dao.receiptBankCandidates(start, end),
+                dao.receiptBankLinks(start, end),
+            ) { candidates, links -> Result.success(candidates to links) },
+        )
+    }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
+
+    fun taxData(year: Int, today: LocalDate) = flow {
+        val dao = database.get().cashDao()
+        val start = LocalDate.of(year, 1, 1)
+        val end = minOf(LocalDate.of(year, 12, 31), today)
+        emitAll(
+            kotlinx.coroutines.flow.combine(
+                dao.taxPlan(year),
+                dao.taxMovements(start.toString(), end.toString()),
+            ) { plan, rows -> Result.success(plan to rows) },
+        )
+    }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
+
+    val lightyearDividends = flow {
+        emitAll(database.get().cashDao().lightyearDividends())
+    }.flowOn(ioDispatcher)
+
+    val lightyearHistory = flow {
+        val dao = database.get().cashDao()
+        emitAll(
+            kotlinx.coroutines.flow.combine(
+                dao.portfolioSnapshots("Lightyear"),
+                dao.holdingSnapshots("Lightyear"),
+            ) { portfolio, holdings -> Result.success(portfolio to holdings) },
+        )
+    }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
+
+    suspend fun saveLightyearSnapshot(snapshot: PortfolioSnapshot) =
+        kotlinx.coroutines.withContext(ioDispatcher) {
+            require(!snapshot.date.isAfter(LocalDate.now()))
+            database.get().cashDao().savePortfolioSnapshot(
+                PortfolioSnapshotRow(
+                    "Lightyear",
+                    snapshot.date.toString(),
+                    snapshot.valueMinor,
+                    snapshot.depositedMinor,
+                    snapshot.withdrawnMinor,
+                ),
+            )
+        }
+
+    val netWorthData = flow {
+        val dao = database.get().cashDao()
+        emitAll(
+            kotlinx.coroutines.flow.combine(
+                dao.netWorthHistory(),
+                dao.portfolioSnapshots("Lightyear"),
+            ) { history, portfolio -> Result.success(history to portfolio) },
+        )
+    }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
+
+    val paydayData = flow {
+        val dao = database.get().cashDao()
+        emitAll(
+            kotlinx.coroutines.flow.combine(dao.paydayPlan(), dao.plannedPayments()) {
+                    plan,
+                    rows,
+                ->
+                Result.success(plan to rows)
+            },
+        )
+    }.catch { emit(Result.failure(it)) }.flowOn(ioDispatcher)
+
+    fun financeAdvice(today: LocalDate, coverageConfirmed: Boolean) =
+        financeAdviceFlow(this, today, coverageConfirmed, ioDispatcher)
+
+    val bankAccounts = flow { emitAll(database.get().cashDao().accounts()) }.flowOn(ioDispatcher)
+
+    fun bankHistory(account: String) = flow {
+        emitAll(database.get().cashDao().bankHistory(account))
+    }.flowOn(ioDispatcher)
+
+    val subscriptionRows = flow {
+        emitAll(database.get().cashDao().subscriptions())
+    }.flowOn(ioDispatcher)
+
+    fun subscriptionSuggestions(today: LocalDate) = flow {
+        val start = YearMonth.from(today).minusMonths(2).atDay(1)
+        emitAll(database.get().cashDao().subscriptionCandidates(start.toString(), today.toString()))
+    }.map { rows ->
+        val movements = rows.mapNotNull { row ->
+            runCatching {
+                BankMovement(
+                    row.account,
+                    LocalDate.parse(row.day),
+                    row.description,
+                    row.amount,
+                    MovementKind.valueOf(row.kind),
+                    row.reference,
+                    SpendingCategory.valueOf(row.category),
+                )
+            }.getOrNull()
+        }
+        Subscriptions.suggest(movements, today)
+    }.flowOn(ioDispatcher)
+
+    val cashRows = flow { emitAll(database.get().cashDao().observe()) }.flowOn(ioDispatcher)
 
     private val _launch = MutableStateFlow<AppLaunch?>(null)
     val launch: StateFlow<AppLaunch?> = _launch.asStateFlow()

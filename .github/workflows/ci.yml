@@ -4,14 +4,13 @@
 # Robolectric), so no emulator is needed; tests tagged `live` (real network) are excluded by the
 # build unless -Plive is passed, and CI never passes it.
 #
-# The only secret is CODECOV_TOKEN, for the coverage upload. CI builds only the debug APK: release
-# APKs are built and published locally (`make publish`) with the release key, which never leaves the
-# maintainer's machine.
+# The only secret is CODECOV_TOKEN, for the coverage upload. CI builds a verified debug APK and
+# an unsigned release candidate. The owner-held release key never leaves the maintainer's machine.
 name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, feature/personal-finance]
   pull_request:
   workflow_dispatch:
 
@@ -54,6 +53,73 @@ jobs:
 
       - name: make check
         run: make check
+
+      - name: Upload generated Room schema for review
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: finance-room-schema
+          path: core/database/schemas/io.eksoda.core.database.EksodaDatabase/8.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload verified debug APK
+        if: success()
+        uses: actions/upload-artifact@v5
+        with:
+          name: personal-finance-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build unsigned release candidate
+        if: success()
+        run: |
+          ./gradlew :app:assembleRelease
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk
+          mkdir -p "${{ runner.temp }}/release-tools"
+          cp "$ANDROID_HOME/build-tools/36.1.0/lib/apksigner.jar" "${{ runner.temp }}/release-tools/apksigner.jar"
+
+      - name: Upload unsigned release candidate and signing tool
+        if: success()
+        uses: actions/upload-artifact@v5
+        with:
+          name: personal-finance-unsigned-release-candidate
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            ${{ runner.temp }}/release-tools/apksigner.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      # Diagnostic only: do not let formatter output bypass the original required check.
+      # The patch is produced on the actual PR checkout, not pushed by the workflow.
+      - name: Generate formatter patch after failed check
+        if: failure()
+        run: |
+          mkdir -p "${{ runner.temp }}/finance-diagnostics"
+          format_status=0
+          ./gradlew spotlessApply --continue || format_status=$?
+          git diff --no-ext-diff --binary > "${{ runner.temp }}/finance-diagnostics/spotless.patch"
+          git diff --stat
+          git diff --no-ext-diff
+          exit "$format_status"
+        continue-on-error: true
+
+      - name: Upload formatter patch
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: finance-format-patch
+          path: ${{ runner.temp }}/finance-diagnostics/spotless.patch
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Surface compile errors even when formatting was the first failed gate.
+      # No APK from this diagnostic step is published as verified.
+      - name: Diagnose Android compilation after failed check
+        if: failure()
+        run: ./gradlew assembleDebug --continue
+        continue-on-error: true
 
       # `make check` only verifies coverage; this writes the reports, reusing its test results.
       # core:engine and core:data apply Kover so far.
