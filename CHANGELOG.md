@@ -5,12 +5,16 @@ What changed in each release of Eksoda. Earlier releases are described on the
 
 ## 0.4.0 - Personal finance candidate
 
-Development candidate, not a validated release. New personal finance screens for imported bank
-movements, cash, budgets, subscriptions, receipt reconciliation, reviewed electronic-spending
-estimates, Lightyear file-based valuation and dividends, dated net worth, payday planning and
-local financial observations. Includes reviewed receipt OCR and historical price insights.
-Native broker CSV compatibility, Android build, backup and migration tests must pass before
-distribution. No automatic bank or broker account access.
+Personal finance candidate with imported bank movements, cash, budgets, subscriptions, receipt
+reconciliation, reviewed electronic-spending estimates, Lightyear file-based valuation and
+dividends, dated net worth, payday planning and local financial observations. Includes reviewed
+receipt OCR and historical price insights. MyEksoda now uses its own Android application ID and
+launcher icon; it installs separately from Eksoda, so its data is separate too.
+
+The full CI passed on 2026-12-05, including formatting, Detekt, Android lint, unit tests,
+coverage and the debug APK build. Real-device installation, bank-specific export mappings and
+native Freedom24/Lightyear statements are not yet verified. CSV/Excel and Lightyear interchange
+formats require preview and confirmation. No automatic bank or broker account access.
 
 ## 0.3.6 - Clearer receipt warnings
 

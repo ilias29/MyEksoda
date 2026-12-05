@@ -32,7 +32,7 @@ android {
     namespace = "io.eksoda"
 
     defaultConfig {
-        applicationId = "io.eksoda"
+        applicationId = "io.myeksoda"
         versionCode = appVersion.getProperty("versionCode").toInt()
         versionName = appVersion.getProperty("versionName")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -56,10 +56,9 @@ android {
         release {
             // R8 and reproducible builds are not set up yet.
             isMinifyEnabled = false
-            // The release key when this machine has it. Without it, the debug key, for local
-            // installs only: `make publish` refuses to publish such an APK.
-            signingConfig =
-                signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // CI creates an unsigned candidate; only a persistent owner-held release key
+            // may sign the installable release. Never silently substitute the debug key.
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

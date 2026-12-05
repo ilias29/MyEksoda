@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder launcher foreground: a receipt with a fold, in terracotta on the dark base
-     (docs/design/ui-redesign.md: no green). -->
+<!-- MyEksoda launcher foreground: the existing receipt motif with a distinct M mark. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -11,5 +10,5 @@
         android:pathData="M38,30h32v48l-4,-3l-4,3l-4,-3l-4,3l-4,-3l-4,3l-4,-3l-4,3z" />
     <path
         android:fillColor="#0B0D11"
-        android:pathData="M44,40h20v3h-20zM44,48h20v3h-20zM44,56h14v3h-14z" />
+        android:pathData="M42,40h4l5,7l5,-7h4v16h-4V47l-5,7l-5,-7v9h-4zM43,61h18v3H43zM43,68h13v3H43z" />
 </vector>
