@@ -69,13 +69,10 @@ internal object ReceiptHeaderParser {
         )
     }
 
-    private fun unique(
-        lines: List<String>,
-        label: Regex,
-        value: (String) -> String?,
-    ): String? = lines.mapNotNull { line ->
-        label.find(line)?.groupValues?.get(1)?.let(value)
-    }.distinct().singleOrNull()
+    private fun unique(lines: List<String>, label: Regex, value: (String) -> String?): String? =
+        lines.mapNotNull { line ->
+            label.find(line)?.groupValues?.get(1)?.let(value)
+        }.distinct().singleOrNull()
 
     private fun fallbackMerchant(lines: List<String>): String? = lines.take(HEADER_LINES)
         .firstOrNull { line ->
@@ -89,7 +86,10 @@ internal object ReceiptHeaderParser {
         .takeIf { it.length in MIN_MERCHANT..MAX_MERCHANT && it.any { char -> char.isLetter() } }
 
     private fun documentValue(value: String): String? = value.trim()
-        .takeIf { it.length in 1..MAX_NUMBER && !Regex("""\d(?:[ -]?\d){12,18}""").containsMatchIn(it) }
+        .takeIf {
+            it.length in 1..MAX_NUMBER &&
+                !Regex("""\d(?:[ -]?\d){12,18}""").containsMatchIn(it)
+        }
 
     private fun validMark(value: String): String? = value
         .takeIf { it.length <= MAX_MARK && it.any { digit -> digit != '0' } }

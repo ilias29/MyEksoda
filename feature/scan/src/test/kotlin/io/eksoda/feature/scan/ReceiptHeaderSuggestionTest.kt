@@ -18,7 +18,8 @@ class ReceiptHeaderSuggestionTest {
                 |MARK: 123456789012
                 |ΓΑΛΑ 2,50
                 |ΣΥΝΟΛΟ 2,50
-                |ΚΑΡΤΑ 2,50""".trimMargin(),
+                |ΚΑΡΤΑ 2,50
+            """.trimMargin(),
             today,
         )
         assertEquals("ΔΟΚΙΜΑΣΤΙΚΟ ΚΑΤΑΣΤΗΜΑ", result.merchant)
@@ -36,7 +37,8 @@ class ReceiptHeaderSuggestionTest {
                 |VAT NO: 123456783
                 |DATE: 2026-11-25
                 |RECEIPT NO: 002
-                |CASH 3.50""".trimMargin(),
+                |CASH 3.50
+            """.trimMargin(),
             today,
         )
         assertEquals("My Shop", result.merchant)
@@ -55,7 +57,8 @@ class ReceiptHeaderSuggestionTest {
                 |ΑΡ. ΑΠΟΔΕΙΞΗΣ: A-001
                 |ΑΡ. ΑΠΟΔΕΙΞΗΣ: A-002
                 |ΚΑΡΤΑ 3,50
-                |ΜΕΤΡΗΤΑ 3,50""".trimMargin(),
+                |ΜΕΤΡΗΤΑ 3,50
+            """.trimMargin(),
             today,
         )
         assertEquals("", result.merchant)
@@ -71,7 +74,8 @@ class ReceiptHeaderSuggestionTest {
             """ΚΑΤΑΣΤΗΜΑ: ΜΑΡΚΕΤ
                 |ΗΜ/ΝΙΑ: 26/11/26
                 |Α/Α: 1234567890123456
-                |MARK: 000000""".trimMargin(),
+                |MARK: 000000
+            """.trimMargin(),
             today,
         )
         assertEquals("ΜΑΡΚΕΤ", result.merchant)
