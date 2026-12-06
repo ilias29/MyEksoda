@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.eksoda.engine.finance.BankLedger
@@ -108,10 +110,11 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                 if (editingDate) {
                     OutlinedTextField(day, { day = it }, label = { Text("ΕΕΕΕ-ΜΜ-ΗΗ") })
                 }
-                OutlinedTextField(amount, { amount = it }, label = { Text("Ποσό σε ευρώ") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
-                    ),
+                OutlinedTextField(
+                    amount,
+                    { amount = it },
+                    label = { Text("Ποσό σε ευρώ") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 OutlinedTextField(description, { description = it }, label = { Text("Περιγραφή") })
                 Button(enabled = !busy, onClick = {
@@ -148,6 +151,8 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                                 model.saveCash(entry)
                                 amount = ""
                                 description = ""
+                                day = LocalDate.now().toString()
+                                editingDate = false
                                 message = "Αποθηκεύτηκε."
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
