@@ -146,7 +146,7 @@ fun HomeScreen(
                     ) {
                         Text("Τα οικονομικά μου", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "Κινήσεις, προϋπολογισμός, αφορολόγητο, Lightyear και καθαρή περιουσία",
+                            "Καθημερινά έξοδα, διαθέσιμα χρήματα και προϋπολογισμός",
                         )
                         TextButton(onClick = onFinanceClick) { Text("Άνοιγμα οικονομικών") }
                     }
