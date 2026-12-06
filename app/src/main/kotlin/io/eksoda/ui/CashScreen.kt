@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,8 +45,9 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
     var amount by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var day by remember { mutableStateOf(LocalDate.now().toString()) }
-    var choice by remember { mutableIntStateOf(0) }
+    var choice by remember { mutableIntStateOf(1) }
     var expanded by remember { mutableStateOf(false) }
+    var editingDate by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -72,8 +72,8 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             val sections = listOf(
-                "Σύμβουλος", "Μήνας", "Περιουσία", "Μισθός", "Μετρητά",
-                "Τράπεζες", "Αποδείξεις", "Αφορολόγητο", "Lightyear", "Συνδρομές",
+                "Μετρητά", "Μέχρι τον μισθό", "Μήνας", "Τράπεζες",
+                "Αποδείξεις", "Συνδρομές", "Επενδύσεις", "Συμβουλές",
             )
             sections.forEachIndexed { index, label ->
                 OutlinedButton(onClick = {
@@ -86,24 +86,11 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
             state = listState,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { FinanceAdvisorPanel(model) }
-            item { MonthlyOverviewPanel(model) }
-            item { NetWorthPanel(model) }
-            item { PaydayPanel(model) }
             item {
-                Text("Μετρητά", style = MaterialTheme.typography.headlineSmall)
+                Text("Νέα κίνηση μετρητών", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     "Καταχώρισε μόνο πραγματικά έσοδα και έξοδα, όχι αναλήψεις " +
                         "ή καταθέσεις μεταξύ δικών σου λογαριασμών.",
-                )
-                val income = rows.filter {
-                    it.amountMinor > 0
-                }.fold(BigDecimal.ZERO) { total, row ->
-                    total + BigDecimal.valueOf(row.amountMinor, 2)
-                }
-                Text(
-                    "Σύνολο εσόδων μετρητών (όλες οι ημερομηνίες)   €" +
-                        income.toPlainString(),
                 )
                 Box {
                     TextButton(onClick = { expanded = true }) { Text(labels[choice]) }
@@ -117,8 +104,15 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                         }
                     }
                 }
-                OutlinedTextField(day, { day = it }, label = { Text("Ημερομηνία (ΕΕΕΕ-ΜΜ-ΗΗ)") })
-                OutlinedTextField(amount, { amount = it }, label = { Text("Ποσό σε ευρώ") })
+                TextButton(onClick = { editingDate = !editingDate }) { Text("Ημερομηνία: $day") }
+                if (editingDate) {
+                    OutlinedTextField(day, { day = it }, label = { Text("ΕΕΕΕ-ΜΜ-ΗΗ") })
+                }
+                OutlinedTextField(amount, { amount = it }, label = { Text("Ποσό σε ευρώ") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    ),
+                )
                 OutlinedTextField(description, { description = it }, label = { Text("Περιγραφή") })
                 Button(enabled = !busy, onClick = {
                     val entry = runCatching {
@@ -167,11 +161,13 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                 }) { Text("Αποθήκευση") }
                 Text(message)
             }
+            item { PaydayPanel(model) }
+            item { MonthlyOverviewPanel(model) }
             item { BankImportForm(model) }
             item { ReceiptMatchPanel(model) }
-            item { TaxSpendingPanel(model) }
-            item { LightyearPanel(model) }
             item { SubscriptionPanel(model) }
+            item { LightyearPanel(model) }
+            item { FinanceAdvisorPanel(model) }
             items(rows, key = { it.id }) { row ->
                 Text(
                     row.day + "   " + row.description + "   €" +
