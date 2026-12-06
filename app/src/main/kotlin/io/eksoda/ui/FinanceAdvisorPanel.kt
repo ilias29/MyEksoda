@@ -51,13 +51,18 @@ internal fun FinanceAdvisorPanel(model: AppViewModel) {
                     advice == null -> Text("Αδυναμία αξιολόγησης. " + "Έλεγξε τα δεδομένα.")
 
                     else -> {
-                        if (advice.observations.isEmpty()) {
+                        if (advice.observations.none {
+                                it.kind != AdviceKind.WORTH_UP && it.kind != AdviceKind.WORTH_DOWN
+                            }
+                        ) {
                             Text(
                                 "Δεν προέκυψε κάποια παρατήρηση από τα " +
                                     "διαθέσιμα στοιχεία.",
                             )
                         }
-                        advice.observations.forEach { observation ->
+                        advice.observations.filterNot {
+                            it.kind == AdviceKind.WORTH_UP || it.kind == AdviceKind.WORTH_DOWN
+                        }.forEach { observation ->
                             val warning = observation.kind in setOf(
                                 AdviceKind.NEGATIVE_FLOW,
                                 AdviceKind.BUDGET_EXCEEDED,
