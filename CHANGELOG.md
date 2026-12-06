@@ -3,6 +3,14 @@
 What changed in each release of Eksoda. Earlier releases are described on the
 [Releases](https://github.com/tsaklidis/MyEksoda/releases) page.
 
+## 0.4.1 - Receipt photo details
+
+The receipt photo review now suggests the merchant, valid Greek VAT number, date, receipt number,
+optional MARK and payment method from clearly labelled OCR text. It also suggests the first
+plausible merchant line. Conflicting, invalid or missing values stay blank for correction; the
+user still reviews the items and total before saving. No receipt identity or amount is invented.
+The photo remains on the phone and is not retained by the OCR flow.
+
 ## 0.4.0 - Personal finance candidate
 
 Personal finance candidate with imported bank movements, cash, budgets, subscriptions, receipt

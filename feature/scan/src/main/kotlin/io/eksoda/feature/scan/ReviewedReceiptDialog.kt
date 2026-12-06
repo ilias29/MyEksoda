@@ -36,13 +36,16 @@ internal fun ReviewedReceiptDialog(
     onClose: () -> Unit,
     onSaved: (String) -> Unit,
 ) {
+    val suggestion = remember(recognized) {
+        ReceiptHeaderParser.suggest(recognized, LocalDate.now())
+    }
     var text by remember(recognized) { mutableStateOf(recognized) }
-    var merchant by remember(recognized) { mutableStateOf("") }
-    var vat by remember(recognized) { mutableStateOf("") }
-    var date by remember(recognized) { mutableStateOf("") }
-    var number by remember(recognized) { mutableStateOf("") }
-    var mark by remember(recognized) { mutableStateOf("") }
-    var payment by remember(recognized) { mutableStateOf(PaymentMethod.UNKNOWN) }
+    var merchant by remember(recognized) { mutableStateOf(suggestion.merchant) }
+    var vat by remember(recognized) { mutableStateOf(suggestion.vat) }
+    var date by remember(recognized) { mutableStateOf(suggestion.date) }
+    var number by remember(recognized) { mutableStateOf(suggestion.number) }
+    var mark by remember(recognized) { mutableStateOf(suggestion.mark) }
+    var payment by remember(recognized) { mutableStateOf(suggestion.payment) }
     var checked by remember(recognized) { mutableStateOf(false) }
     var possible by remember(recognized) { mutableStateOf(false) }
     var distinct by remember(recognized) { mutableStateOf(false) }
@@ -170,8 +173,9 @@ private fun ReviewedReceiptContent(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            "Απόδειξη αγοράς σε ευρώ. Έλεγξε κάθε γραμμή και μη συμπεριλάβεις " +
-                "στοιχεία κάρτας ή προσωπικά στοιχεία.",
+            "Τα στοιχεία που διαβάστηκαν συμπληρώθηκαν αυτόματα. Έλεγξε κάθε γραμμή, " +
+                "διόρθωσε όσα λείπουν και μη συμπεριλάβεις στοιχεία κάρτας " +
+                "ή προσωπικά στοιχεία.",
         )
         ReviewedTextField(text, busy, onText, 5, "Κείμενο")
         ReceiptTextReview(text)
