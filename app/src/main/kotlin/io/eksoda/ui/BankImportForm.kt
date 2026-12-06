@@ -142,6 +142,34 @@ internal fun BankImportForm(model: AppViewModel) {
     Button(enabled = !busy && account.isNotBlank(), onClick = {
         picker.launch(arrayOf("*/*"))
     }) { Text("Επιλογή CSV ή Excel") }
+    PastedBankCsv(
+        enabled = !busy && account.isNotBlank(),
+        onPreview = { pasted ->
+            preview = emptyList()
+            val result = runCatching {
+                val mapping = bankMapping(columns, delimiter, decimal, pattern)
+                BankCsv.preview(pasted, account.trim(), mapping)
+            }.getOrNull()
+            if (result == null || result.problems.isNotEmpty()) {
+                message = "Έλεγξε το κείμενο και τη μορφή στηλών."
+            } else if (result.movements.any { it.sourceId == null }) {
+                message = "Απαιτείται αναγνωριστικό τράπεζας σε κάθε εγγραφή."
+            } else {
+                preview = result.movements.map {
+                    BankRow(
+                        it.accountId,
+                        requireNotNull(it.sourceId),
+                        it.date.toString(),
+                        it.description,
+                        it.amountMinor,
+                        it.kind.name,
+                        it.category.name,
+                    )
+                }
+                message = "Εγγραφές για έλεγχο   " + preview.size
+            }
+        },
+    )
     Text(message)
     preview.take(10).forEach {
         Text(it.day + "   " + it.description + "   " + BigDecimal.valueOf(it.amount, 2) + " €")
@@ -230,4 +258,26 @@ private fun bankMapping(
         decimal.single(),
         pattern,
     )
+}
+
+@Composable
+private fun PastedBankCsv(enabled: Boolean, onPreview: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    var pasted by remember { mutableStateOf("") }
+    androidx.compose.material3.TextButton(onClick = { expanded = !expanded }) {
+        Text("Επικόλληση CSV")
+    }
+    if (expanded) {
+        Text("Επικόλλησε CSV με επικεφαλίδες και τις ίδιες ρυθμίσεις στηλών.")
+        OutlinedTextField(
+            pasted,
+            { pasted = it },
+            enabled = enabled,
+            label = { Text("Κείμενο CSV") },
+        )
+        Button(
+            enabled = enabled && pasted.isNotBlank() && pasted.length <= BANK_IMPORT_MAX_BYTES,
+            onClick = { onPreview(pasted) },
+        ) { Text("Έλεγχος πριν την εισαγωγή") }
+    }
 }
