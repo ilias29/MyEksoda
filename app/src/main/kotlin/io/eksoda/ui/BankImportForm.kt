@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.eksoda.core.database.entity.BankRow
 import io.eksoda.engine.finance.BankCsv
+import io.eksoda.engine.finance.BankImportPreview
 import io.eksoda.engine.finance.BankWorkbook
 import io.eksoda.engine.finance.CsvMapping
 import io.eksoda.engine.finance.LegacyBankWorkbook
@@ -55,26 +56,9 @@ internal fun BankImportForm(model: AppViewModel) {
                 try {
                     val mapping = bankMapping(columns, delimiter, decimal, pattern)
                     val result = readBankPreview(resolver, uri, model, mapping, account.trim())
-                    val problem = result.problems.firstOrNull()
-                    if (problem != null) {
-                        message = "Έλεγξε την εγγραφή " + problem.line
-                    } else if (result.movements.any { it.sourceId == null }) {
-                        message = "Απαιτείται αναγνωριστικό τράπεζας " +
-                            "σε κάθε εγγραφή."
-                    } else {
-                        preview = result.movements.map {
-                            BankRow(
-                                it.accountId,
-                                requireNotNull(it.sourceId),
-                                it.date.toString(),
-                                it.description,
-                                it.amountMinor,
-                                it.kind.name,
-                                it.category.name,
-                            )
-                        }
-                        message = "Εγγραφές για έλεγχο   " + preview.size
-                    }
+                    val review = bankReview(result, "Έλεγξε την εγγραφή ")
+                    preview = review.first
+                    message = review.second
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: IllegalArgumentException) {
@@ -150,24 +134,9 @@ internal fun BankImportForm(model: AppViewModel) {
                 val mapping = bankMapping(columns, delimiter, decimal, pattern)
                 BankCsv.preview(pasted, account.trim(), mapping)
             }.getOrNull()
-            if (result == null || result.problems.isNotEmpty()) {
-                message = "Έλεγξε το κείμενο και τη μορφή στηλών."
-            } else if (result.movements.any { it.sourceId == null }) {
-                message = "Απαιτείται αναγνωριστικό τράπεζας σε κάθε εγγραφή."
-            } else {
-                preview = result.movements.map {
-                    BankRow(
-                        it.accountId,
-                        requireNotNull(it.sourceId),
-                        it.date.toString(),
-                        it.description,
-                        it.amountMinor,
-                        it.kind.name,
-                        it.category.name,
-                    )
-                }
-                message = "Εγγραφές για έλεγχο   " + preview.size
-            }
+            val review = bankReview(result, "Έλεγξε το κείμενο και τη μορφή στηλών.")
+            preview = review.first
+            message = review.second
         },
     )
     Text(message)
@@ -196,6 +165,32 @@ internal fun BankImportForm(model: AppViewModel) {
         }) { Text("Αποθήκευση όλων (" + preview.size + ")") }
     }
     if (history.isNotEmpty()) BankHistory(history, model)
+}
+
+private fun bankReview(result: BankImportPreview?, problemMessage: String): Pair<List<BankRow>, String> {
+    val problem = result?.problems?.firstOrNull()
+    if (result == null || problem != null) {
+        return emptyList<BankRow>() to if (problem != null && problemMessage.endsWith(" ")) {
+            problemMessage + problem.line
+        } else {
+            problemMessage
+        }
+    }
+    if (result.movements.any { it.sourceId == null }) {
+        return emptyList<BankRow>() to "Απαιτείται αναγνωριστικό τράπεζας σε κάθε εγγραφή."
+    }
+    val rows = result.movements.map {
+        BankRow(
+            it.accountId,
+            requireNotNull(it.sourceId),
+            it.date.toString(),
+            it.description,
+            it.amountMinor,
+            it.kind.name,
+            it.category.name,
+        )
+    }
+    return rows to "Εγγραφές για έλεγχο   " + rows.size
 }
 
 private suspend fun readBankPreview(
