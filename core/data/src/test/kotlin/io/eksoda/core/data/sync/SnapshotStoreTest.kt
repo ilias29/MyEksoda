@@ -115,12 +115,14 @@ class SnapshotStoreTest {
     }
 
     @Test
-    fun `the synced tables are the backup's tables except the local import queue`() {
+    fun `synced tables are backed up while finance stays on this phone`() {
         val synced = SyncSchema.TABLES.map { it.name }
+        // Financial records are backed up, but household sync does not transmit them.
+        val sharedBackup = BackupArchive.TABLES.filterNot { it.startsWith("finance_") }
         assertThat(synced + SyncSchema.TOMBSTONE + "import_job")
-            .containsExactlyInAnyOrder(*BackupArchive.TABLES.toTypedArray())
+            .containsExactlyInAnyOrder(*sharedBackup.toTypedArray())
         // In the same order: parents first.
-        assertThat(BackupArchive.TABLES.filter { it in synced }).isEqualTo(synced)
+        assertThat(sharedBackup.filter { it in synced }).isEqualTo(synced)
     }
 
     /** Both phones send their snapshot, then each merges the other's. */
