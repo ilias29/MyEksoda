@@ -74,8 +74,14 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             val sections = listOf(
-                "Μετρητά", "Μέχρι τον μισθό", "Μήνας", "Τράπεζες",
-                "Αποδείξεις", "Συνδρομές", "Επενδύσεις", "Συμβουλές",
+                "Μετρητά",
+                "Μέχρι τον μισθό",
+                "Μήνας",
+                "Τράπεζες",
+                "Αποδείξεις",
+                "Συνδρομές",
+                "Επενδύσεις",
+                "Συμβουλές",
             )
             sections.forEachIndexed { index, label ->
                 OutlinedButton(onClick = {
