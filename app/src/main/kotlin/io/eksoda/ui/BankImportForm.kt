@@ -167,7 +167,10 @@ internal fun BankImportForm(model: AppViewModel) {
     if (history.isNotEmpty()) BankHistory(history, model)
 }
 
-private fun bankReview(result: BankImportPreview?, problemMessage: String): Pair<List<BankRow>, String> {
+private fun bankReview(
+    result: BankImportPreview?,
+    problemMessage: String,
+): Pair<List<BankRow>, String> {
     val problem = result?.problems?.firstOrNull()
     if (result == null || problem != null) {
         return emptyList<BankRow>() to if (problem != null && problemMessage.endsWith(" ")) {
