@@ -109,8 +109,8 @@ internal object ReceiptHeaderParser {
         require(yearFirst || parts.last().length == YEAR_WIDTH)
         LocalDate.of(
             (if (yearFirst) parts.first() else parts.last()).toInt(),
-            (if (yearFirst) parts[1] else parts.first()).toInt(),
-            (if (yearFirst) parts.last() else parts[1]).toInt(),
+            parts[1].toInt(),
+            (if (yearFirst) parts.last() else parts.first()).toInt(),
         )
     }.getOrNull()?.takeUnless { it.isAfter(today) }?.toString()
 
