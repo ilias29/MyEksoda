@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.eksoda.core.database.entity.BankRow
 import io.eksoda.engine.finance.BankCsv
+import io.eksoda.engine.finance.BankImportPreview
 import io.eksoda.engine.finance.BankWorkbook
 import io.eksoda.engine.finance.CsvMapping
 import io.eksoda.engine.finance.LegacyBankWorkbook
@@ -55,26 +56,9 @@ internal fun BankImportForm(model: AppViewModel) {
                 try {
                     val mapping = bankMapping(columns, delimiter, decimal, pattern)
                     val result = readBankPreview(resolver, uri, model, mapping, account.trim())
-                    val problem = result.problems.firstOrNull()
-                    if (problem != null) {
-                        message = "Έλεγξε την εγγραφή " + problem.line
-                    } else if (result.movements.any { it.sourceId == null }) {
-                        message = "Απαιτείται αναγνωριστικό τράπεζας " +
-                            "σε κάθε εγγραφή."
-                    } else {
-                        preview = result.movements.map {
-                            BankRow(
-                                it.accountId,
-                                requireNotNull(it.sourceId),
-                                it.date.toString(),
-                                it.description,
-                                it.amountMinor,
-                                it.kind.name,
-                                it.category.name,
-                            )
-                        }
-                        message = "Εγγραφές για έλεγχο   " + preview.size
-                    }
+                    val review = bankReview(result, "Έλεγξε την εγγραφή ")
+                    preview = review.first
+                    message = review.second
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: IllegalArgumentException) {
@@ -142,6 +126,19 @@ internal fun BankImportForm(model: AppViewModel) {
     Button(enabled = !busy && account.isNotBlank(), onClick = {
         picker.launch(arrayOf("*/*"))
     }) { Text("Επιλογή CSV ή Excel") }
+    PastedBankCsv(
+        enabled = !busy && account.isNotBlank(),
+        onPreview = { pasted ->
+            preview = emptyList()
+            val result = runCatching {
+                val mapping = bankMapping(columns, delimiter, decimal, pattern)
+                BankCsv.preview(pasted, account.trim(), mapping)
+            }.getOrNull()
+            val review = bankReview(result, "Έλεγξε το κείμενο και τη μορφή στηλών.")
+            preview = review.first
+            message = review.second
+        },
+    )
     Text(message)
     preview.take(10).forEach {
         Text(it.day + "   " + it.description + "   " + BigDecimal.valueOf(it.amount, 2) + " €")
@@ -168,6 +165,35 @@ internal fun BankImportForm(model: AppViewModel) {
         }) { Text("Αποθήκευση όλων (" + preview.size + ")") }
     }
     if (history.isNotEmpty()) BankHistory(history, model)
+}
+
+private fun bankReview(
+    result: BankImportPreview?,
+    problemMessage: String,
+): Pair<List<BankRow>, String> {
+    val problem = result?.problems?.firstOrNull()
+    if (result == null || problem != null) {
+        return emptyList<BankRow>() to if (problem != null && problemMessage.endsWith(" ")) {
+            problemMessage + problem.line
+        } else {
+            problemMessage
+        }
+    }
+    if (result.movements.any { it.sourceId == null }) {
+        return emptyList<BankRow>() to "Απαιτείται αναγνωριστικό τράπεζας σε κάθε εγγραφή."
+    }
+    val rows = result.movements.map {
+        BankRow(
+            it.accountId,
+            requireNotNull(it.sourceId),
+            it.date.toString(),
+            it.description,
+            it.amountMinor,
+            it.kind.name,
+            it.category.name,
+        )
+    }
+    return rows to "Εγγραφές για έλεγχο   " + rows.size
 }
 
 private suspend fun readBankPreview(
@@ -230,4 +256,26 @@ private fun bankMapping(
         decimal.single(),
         pattern,
     )
+}
+
+@Composable
+private fun PastedBankCsv(enabled: Boolean, onPreview: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    var pasted by remember { mutableStateOf("") }
+    androidx.compose.material3.TextButton(onClick = { expanded = !expanded }) {
+        Text("Επικόλληση CSV")
+    }
+    if (expanded) {
+        Text("Επικόλλησε CSV με επικεφαλίδες και τις ίδιες ρυθμίσεις στηλών.")
+        OutlinedTextField(
+            pasted,
+            { pasted = it },
+            enabled = enabled,
+            label = { Text("Κείμενο CSV") },
+        )
+        Button(
+            enabled = enabled && pasted.isNotBlank() && pasted.length <= BANK_IMPORT_MAX_BYTES,
+            onClick = { onPreview(pasted) },
+        ) { Text("Έλεγχος πριν την εισαγωγή") }
+    }
 }
