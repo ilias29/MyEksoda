@@ -100,6 +100,13 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                     "Καταχώρισε μόνο πραγματικά έσοδα και έξοδα, όχι αναλήψεις " +
                         "ή καταθέσεις μεταξύ δικών σου λογαριασμών.",
                 )
+                OutlinedTextField(
+                    amount,
+                    { amount = it },
+                    label = { Text("Ποσό σε ευρώ") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                OutlinedTextField(description, { description = it }, label = { Text("Περιγραφή") })
                 Box {
                     TextButton(onClick = { expanded = true }) { Text(labels[choice]) }
                     DropdownMenu(expanded, { expanded = false }) {
@@ -116,13 +123,6 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                 if (editingDate) {
                     OutlinedTextField(day, { day = it }, label = { Text("ΕΕΕΕ-ΜΜ-ΗΗ") })
                 }
-                OutlinedTextField(
-                    amount,
-                    { amount = it },
-                    label = { Text("Ποσό σε ευρώ") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                OutlinedTextField(description, { description = it }, label = { Text("Περιγραφή") })
                 Button(enabled = !busy, onClick = {
                     val entry = runCatching {
                         val minor = BankLedger.amountMinor(amount, if (',' in amount) ',' else '.')

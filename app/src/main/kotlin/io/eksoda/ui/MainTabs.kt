@@ -136,6 +136,7 @@ fun MainTabs(
                         onReceiptClick = onReceiptClick,
                         onSettingsClick = onSettingsClick,
                         onFinanceClick = onFinanceClick,
+                        onScanClick = onScanClick,
                     )
 
                     Tab.RECEIPTS -> ReceiptListRoute(

@@ -91,6 +91,7 @@ fun HomeRoute(
     onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     onFinanceClick: (() -> Unit)? = null,
+    onScanClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The screen has no Scaffold, so it sets the text color itself.
@@ -106,6 +107,7 @@ fun HomeRoute(
             onSettingsClick = onSettingsClick,
             onRetry = viewModel::retry,
             onFinanceClick = onFinanceClick,
+            onScanClick = onScanClick,
         )
     }
 }
@@ -123,6 +125,7 @@ fun HomeScreen(
     onSettingsClick: () -> Unit,
     onRetry: () -> Unit,
     onFinanceClick: (() -> Unit)? = null,
+    onScanClick: (() -> Unit)? = null,
 ) {
     val today = state.today
     Column(
@@ -148,7 +151,10 @@ fun HomeScreen(
                         Text(
                             "Καθημερινά έξοδα, διαθέσιμα χρήματα και προϋπολογισμός",
                         )
-                        TextButton(onClick = onFinanceClick) { Text("Άνοιγμα οικονομικών") }
+                        TextButton(onClick = onFinanceClick) { Text("Νέο έξοδο") }
+                        if (onScanClick != null) {
+                            TextButton(onClick = onScanClick) { Text("Σάρωση απόδειξης") }
+                        }
                     }
                 }
             }
