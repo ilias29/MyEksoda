@@ -3,6 +3,16 @@
 What changed in each release of Eksoda. Earlier releases are described on the
 [Releases](https://github.com/tsaklidis/MyEksoda/releases) page.
 
+## 0.5.1 - Daily spending and simpler bank imports
+
+Home now opens a new expense or the receipt scanner directly. Amount and description come
+first. See today's recorded spending, refunds, remaining monthly limit and a separate estimate.
+A balance appears only if you confirmed it today. Receipt analytics stay separate.
+
+CSV, pasted CSV, XLS and XLSX can now use recognized Greek or English column names. You can
+still set columns and formats manually. Review new rows and duplicates before saving.
+Unknown layouts need manual mapping. No live bank access or database migration.
+
 ## 0.4.1 - Receipt photo details
 
 The receipt photo review now suggests the merchant, valid Greek VAT number, date, receipt number,

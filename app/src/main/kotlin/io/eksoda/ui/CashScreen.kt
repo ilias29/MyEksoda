@@ -96,10 +96,6 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
         ) {
             item {
                 Text("Νέα κίνηση μετρητών", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Καταχώρισε μόνο πραγματικά έσοδα και έξοδα, όχι αναλήψεις " +
-                        "ή καταθέσεις μεταξύ δικών σου λογαριασμών.",
-                )
                 OutlinedTextField(
                     amount,
                     { amount = it },
@@ -171,6 +167,10 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                     }
                 }) { Text("Αποθήκευση") }
                 Text(message)
+                Text(
+                    "Καταχώρισε μόνο πραγματικά έσοδα και έξοδα, όχι αναλήψεις " +
+                        "ή καταθέσεις μεταξύ δικών σου λογαριασμών.",
+                )
             }
             item { PaydayPanel(model) }
             item { MonthlyOverviewPanel(model) }

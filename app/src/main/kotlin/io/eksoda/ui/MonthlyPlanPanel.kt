@@ -122,7 +122,7 @@ internal fun MonthlyPlanPanel(
 private fun planAmount(value: String): Long =
     BankLedger.amountMinor(value, if (',' in value) ',' else '.')
 
-private fun planEuro(minor: BigDecimal): String =
+internal fun planEuro(minor: BigDecimal): String =
     minor.movePointLeft(2).toPlainString().replace('.', ',') + " €"
 
 @Composable
