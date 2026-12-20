@@ -90,10 +90,15 @@ class ScanViewModel @Inject constructor(
     fun onEvent(event: ScanEvent) {
         when (event) {
             is ScanEvent.CodeScanned -> onCode(event.text)
+
             ScanEvent.TorchToggled -> _state.update { it.copy(torchOn = !it.torchOn) }
+
             ScanEvent.PasteOpened -> _state.update { it.copy(pasteOpen = true) }
+
             ScanEvent.PasteDismissed -> _state.update { it.copy(pasteOpen = false) }
+
             is ScanEvent.LinkPasted -> onPasted(event.text)
+
             is ScanEvent.PhotoPicked -> onPhoto(event.uri, event.temporaryCapture)
 
             ScanEvent.ModeChanged -> _state.update {
@@ -101,20 +106,21 @@ class ScanViewModel @Inject constructor(
             }
 
             ScanEvent.UsePhotoText -> reviewText()
+
             ScanEvent.UsePhotoCode -> usePhotoCode()
+
             ScanEvent.CombinePhoto -> combinePhoto()
+
             ScanEvent.OcrDismissed -> clearPhoto()
+
             ScanEvent.FeedbackShown -> _state.update { it.copy(feedback = null) }
         }
     }
 
     private fun onCode(text: String) {
         val current = _state.value
-        if (!current.qrMode || current.readingPhoto || current.photo != null ||
-            current.recognizedText != null || current.pasteOpen
-        ) {
-            return
-        }
+        if (!current.qrMode || current.pasteOpen) return
+        if (current.readingPhoto || current.photo != null || current.recognizedText != null) return
         if (!seen.add(text)) return
         if (!ReceiptLinks.isHttpsLink(text)) {
             show(ImportFeedback.NotAReceipt)
@@ -159,7 +165,9 @@ class ScanViewModel @Inject constructor(
                 _state.update { it.copy(photo = ReceiptPhoto(text, code)) }
 
             text != null -> _state.update { it.copy(recognizedText = text) }
+
             code != null -> show(ImportFeedback.NotAReceipt)
+
             else -> show(ImportFeedback.NoCodeInPhoto)
         }
     }

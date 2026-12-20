@@ -1,5 +1,7 @@
 package io.eksoda.ui
 
+import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -73,6 +75,22 @@ internal fun pdfPreview(rows: List<List<String>>, account: String): BankImportPr
     return BankCsv.previewRows(rows, account, mapping)
 }
 
+private fun previewDocument(
+    context: Context,
+    uri: Uri,
+    account: String,
+    settings: BankOptions,
+): BankImportPreview {
+    val data = requireNotNull(context.contentResolver.openInputStream(uri)).use {
+        BankWorkbook.readLimited(it, BANK_IMPORT_MAX_BYTES)
+    }
+    return if (BankPdf.matches(data)) {
+        pdfPreview(BankPdf.rows(context, data), account)
+    } else {
+        BankStatement.preview(data, account, settings.mapping())
+    }
+}
+
 @Composable
 internal fun BankImportForm(model: AppViewModel) {
     var account by remember { mutableStateOf("") }
@@ -80,7 +98,6 @@ internal fun BankImportForm(model: AppViewModel) {
     var review by remember { mutableStateOf(BankReview()) }
     var busy by remember { mutableStateOf(false) }
     val context = LocalContext.current.applicationContext
-    val resolver = context.contentResolver
     val scope = rememberCoroutineScope()
     val selected = account.trim()
     val enabled = !busy && selected.isNotBlank()
@@ -112,16 +129,7 @@ internal fun BankImportForm(model: AppViewModel) {
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && enabled) {
-            prepare { settings ->
-                val data = requireNotNull(resolver.openInputStream(uri)).use {
-                    BankWorkbook.readLimited(it, BANK_IMPORT_MAX_BYTES)
-                }
-                if (BankPdf.matches(data)) {
-                    pdfPreview(BankPdf.rows(context, data), selected)
-                } else {
-                    BankStatement.preview(data, selected, settings.mapping())
-                }
-            }
+            prepare { previewDocument(context, uri, selected, it) }
         }
     }
     Text("Τραπεζικές κινήσεις σε ευρώ")
@@ -130,7 +138,7 @@ internal fun BankImportForm(model: AppViewModel) {
         account = it
         review = BankReview()
     }
-    Text("PDF Πειραιώς με κείμενο · έλεγξε λογαριασμό, ημερομηνίες και ποσά πριν τη φύλαξη.")
+    Text("PDF Πειραιώς με κείμενο · έλεγξε λογαριασμό, ημερομηνίες και ποσά πριν την αποθήκευση.")
     Text("CSV UTF-8 ή Excel ενός φύλλου, με επικεφαλίδες και τιμές χωρίς τύπους.")
     BankSettings(options, !busy) {
         options = it
