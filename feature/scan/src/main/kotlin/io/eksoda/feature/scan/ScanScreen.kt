@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.eksoda.core.data.repository.QrSummary
+import io.eksoda.core.data.repository.ReviewedReceiptInput
 import io.eksoda.core.data.repository.ReviewedReceiptResult
 import io.eksoda.core.designsystem.theme.EksodaTheme
 import kotlinx.coroutines.delay
@@ -191,11 +192,7 @@ fun ScanScreen(
     onViewReceipt: (String) -> Unit,
     onPickPhoto: () -> Unit,
     onCapturePhoto: (() -> Unit)? = null,
-    onSaveReviewed: (
-        suspend (
-            io.eksoda.core.data.repository.ReviewedReceiptInput,
-        ) -> io.eksoda.core.data.repository.ReviewedReceiptResult
-    )? = null,
+    onSaveReviewed: (suspend (ReviewedReceiptInput) -> ReviewedReceiptResult)? = null,
     onSaveCombined: (suspend (QrSummary, String, Boolean) -> ReviewedReceiptResult)? = null,
 ) {
     val context = LocalContext.current
@@ -289,6 +286,17 @@ fun ScanScreen(
         }
     }
 
+    ScanDialogs(state, onEvent, onViewReceipt, onSaveReviewed, onSaveCombined)
+}
+
+@Composable
+private fun ScanDialogs(
+    state: ScanUiState,
+    onEvent: (ScanEvent) -> Unit,
+    onViewReceipt: (String) -> Unit,
+    onSaveReviewed: (suspend (ReviewedReceiptInput) -> ReviewedReceiptResult)?,
+    onSaveCombined: (suspend (QrSummary, String, Boolean) -> ReviewedReceiptResult)?,
+) {
     state.photo?.let { photo ->
         PhotoChoice(state, photo, onEvent, onSaveCombined, onViewReceipt)
     }

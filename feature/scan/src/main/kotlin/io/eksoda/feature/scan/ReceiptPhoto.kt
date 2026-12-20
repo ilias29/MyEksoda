@@ -16,7 +16,7 @@ internal fun isCashRegister(link: String): Boolean = runCatching {
 internal fun receiptCode(codes: List<String>): String? {
     val unique = codes.map(String::trim).filter(String::isNotEmpty).distinct()
     if (unique.size <= 1) return unique.singleOrNull()
-    return unique.filter { code ->
+    return unique.singleOrNull { code ->
         runCatching { REGISTRY.resolveUrl(code) }.isSuccess
-    }.singleOrNull()
+    }
 }
