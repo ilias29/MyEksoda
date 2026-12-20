@@ -47,6 +47,7 @@ class BankCorrectionTest {
         assertThat(dao.bankHistory("A").first().single()).isEqualTo(debit.copy(kind = "TRANSFER"))
         assertThat(dao.bankHistory("B").first().single()).isEqualTo(other)
     }
+
     @Test
     fun deletesOnlySelectedRowsAndRejectsStaleSnapshots() = runTest {
         val dao = database.cashDao()
