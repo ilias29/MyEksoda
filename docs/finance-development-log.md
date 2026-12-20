@@ -161,3 +161,21 @@ CI run 45724641620 passed Gradle configuration and stopped at :core:database:spo
 CI run 45851638060 revealed explicit API visibility errors across fifteen finance engine files. Declare exported types, methods and non-data-class properties explicitly, preserving their existing visibility and keeping strict API checks enabled. Rename ManualCash.kt to match its class. Fix diagnostic shell to emit formatter patch even when spotlessApply exits nonzero. This is not an APK or verified build; next CI must confirm compilation and style.
 
 Follow-up: replaced reported wildcard imports with explicit Compose and finance imports in twelve UI files; shortened qualified database/engine references using imports and wrapped several reported long statements. Full formatter output and compilation remain CI gates; no suppression or APK claim.
+
+## 0.5.2 candidate — bank statements and full receipt photos
+
+A PDF could be selected but reached the UTF-8 CSV decoder. Recognize PDF bytes before
+applying spreadsheet settings. Read text coordinates locally for the Piraeus EUR template.
+Verify the account across pages, page order, posting dates, bank references, separate debit
+and credit columns, running balances and page carryovers. Reject inconsistent documents.
+Use the same preview, account history and explicit save as CSV and Excel. No generic PDF OCR.
+
+Photo import used to skip text recognition after any QR hit. Read both on device, offer a
+single route and pause live submissions while reviewing. For an AADE register summary the
+user can fetch the official header with the existing engine, correct and confirm printed
+items and save once. Check totals and identity before attaching lines to an existing summary.
+Preserve existing notes, official fields, warnings and payment matches. No schema change.
+
+Regression cases include a generated two-page PDF, a broken balance, ambiguous amounts,
+non-text page, repeated bank import, competing QR codes, QR followed by a photo, and the
+reverse order. Android hardware checks still require a device.

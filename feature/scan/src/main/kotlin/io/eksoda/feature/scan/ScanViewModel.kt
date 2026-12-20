@@ -4,8 +4,12 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.eksoda.core.data.di.IoDispatcher
+import io.eksoda.core.data.repository.QrSummary
 import io.eksoda.core.data.repository.ReceiptRepository
+import io.eksoda.engine.Engine
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class ScanUiState(
@@ -25,6 +30,10 @@ data class ScanUiState(
     val pasteOpen: Boolean = false,
     val readingPhoto: Boolean = false,
     val recognizedText: String? = null,
+    val qrMode: Boolean = false,
+    val photo: ReceiptPhoto? = null,
+    val summary: QrSummary? = null,
+    val summaryFailed: Boolean = false,
 )
 
 sealed interface ScanEvent {
@@ -42,6 +51,14 @@ sealed interface ScanEvent {
 
     data object FeedbackShown : ScanEvent
 
+    data object ModeChanged : ScanEvent
+
+    data object UsePhotoText : ScanEvent
+
+    data object UsePhotoCode : ScanEvent
+
+    data object CombinePhoto : ScanEvent
+
     data object OcrDismissed : ScanEvent
 }
 
@@ -58,6 +75,8 @@ sealed interface ScanEffect {
 class ScanViewModel @Inject constructor(
     private val receipts: ReceiptRepository,
     private val photoDecoder: QrImageDecoder,
+    private val engine: Engine,
+    @IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ScanUiState())
     val state: StateFlow<ScanUiState> = _state.asStateFlow()
@@ -76,12 +95,26 @@ class ScanViewModel @Inject constructor(
             ScanEvent.PasteDismissed -> _state.update { it.copy(pasteOpen = false) }
             is ScanEvent.LinkPasted -> onPasted(event.text)
             is ScanEvent.PhotoPicked -> onPhoto(event.uri, event.temporaryCapture)
-            ScanEvent.OcrDismissed -> _state.update { it.copy(recognizedText = null) }
+
+            ScanEvent.ModeChanged -> _state.update {
+                it.copy(qrMode = !it.qrMode, torchOn = false, feedback = null)
+            }
+
+            ScanEvent.UsePhotoText -> reviewText()
+            ScanEvent.UsePhotoCode -> usePhotoCode()
+            ScanEvent.CombinePhoto -> combinePhoto()
+            ScanEvent.OcrDismissed -> clearPhoto()
             ScanEvent.FeedbackShown -> _state.update { it.copy(feedback = null) }
         }
     }
 
     private fun onCode(text: String) {
+        val current = _state.value
+        if (!current.qrMode || current.readingPhoto || current.photo != null ||
+            current.recognizedText != null || current.pasteOpen
+        ) {
+            return
+        }
         if (!seen.add(text)) return
         if (!ReceiptLinks.isHttpsLink(text)) {
             show(ImportFeedback.NotAReceipt)
@@ -106,32 +139,67 @@ class ScanViewModel @Inject constructor(
             if (temporaryCapture) photoDecoder.discardCapture(uri)
             return
         }
-        _state.update { it.copy(readingPhoto = true, recognizedText = null) }
+        _state.update { it.copy(readingPhoto = true, feedback = null) }
         viewModelScope.launch {
-            var recognized: String? = null
-            var text: String? = null
             try {
-                val decoded = cancellableRunCatching { photoDecoder.decode(uri) }
-                if (decoded.getOrNull() == null) {
-                    recognized = cancellableRunCatching { photoDecoder.readText(uri) }.getOrNull()
-                }
-                text = decoded.getOrNull()
+                val text = cancellableRunCatching { photoDecoder.readText(uri) }
+                    .getOrNull()?.takeIf { it.isNotBlank() }
+                val code = cancellableRunCatching { photoDecoder.decode(uri) }.getOrNull()
+                offerPhoto(text, code)
             } finally {
                 if (temporaryCapture) photoDecoder.discardCapture(uri)
                 _state.update { it.copy(readingPhoto = false) }
             }
-            when {
-                text == null && !recognized.isNullOrBlank() ->
-                    _state.update { it.copy(recognizedText = recognized, feedback = null) }
+        }
+    }
 
-                text == null -> show(ImportFeedback.NoCodeInPhoto)
+    private fun offerPhoto(text: String?, code: String?) {
+        when {
+            code != null && ReceiptLinks.isHttpsLink(code) ->
+                _state.update { it.copy(photo = ReceiptPhoto(text, code)) }
 
-                ReceiptLinks.isHttpsLink(text) -> {
-                    seen += text
-                    submit(text, forgetOnFailure = false)
+            text != null -> _state.update { it.copy(recognizedText = text) }
+            code != null -> show(ImportFeedback.NotAReceipt)
+            else -> show(ImportFeedback.NoCodeInPhoto)
+        }
+    }
+
+    private fun clearPhoto() {
+        _state.update {
+            it.copy(photo = null, summary = null, recognizedText = null, summaryFailed = false)
+        }
+    }
+
+    private fun reviewText() {
+        val text = _state.value.photo?.text ?: return
+        clearPhoto()
+        _state.update { it.copy(recognizedText = text) }
+    }
+
+    private fun usePhotoCode() {
+        val code = _state.value.photo?.link ?: return
+        clearPhoto()
+        seen += code
+        submit(code, forgetOnFailure = false)
+    }
+
+    private fun combinePhoto() {
+        val photo = _state.value.photo ?: return
+        if (!photo.canCombine || _state.value.readingPhoto) return
+        _state.update { it.copy(readingPhoto = true, summaryFailed = false) }
+        viewModelScope.launch {
+            val result = cancellableRunCatching {
+                withContext(io) {
+                    val link = engine.resolve(photo.link)
+                    QrSummary(engine.read(link).receipt)
                 }
-
-                else -> show(ImportFeedback.NotAReceipt)
+            }
+            _state.update {
+                it.copy(
+                    readingPhoto = false,
+                    summaryFailed = result.isFailure,
+                    summary = result.getOrNull(),
+                )
             }
         }
     }

@@ -3,6 +3,16 @@
 What changed in each release of Eksoda. Earlier releases are described on the
 [Releases](https://github.com/tsaklidis/MyEksoda/releases) page.
 
+## 0.5.2 - Piraeus PDF and receipt photos
+
+Choose a digital Piraeus EUR statement in the bank importer. Check the preview and duplicate
+count before saving. Scans, password-protected PDFs and other layouts are not supported.
+
+Photograph a whole receipt or choose a saved image, even if it includes a QR code. You can
+still scan just the QR. For supported AADE cash-register summaries, choose QR + photo to
+review the printed items against the official total. The photo stays on the device. Existing
+summaries can receive reviewed items without a second receipt or a change to the amount.
+
 ## 0.5.1 - Daily spending and simpler bank imports
 
 Home now opens a new expense or the receipt scanner directly. Amount and description come

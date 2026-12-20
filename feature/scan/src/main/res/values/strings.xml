@@ -10,8 +10,8 @@
     <string name="scan_done">Τέλος</string>
     <string name="scan_done_count">Τέλος (%1$d)</string>
     <string name="scan_cancel">Ακύρωση</string>
-    <string name="scan_camera_rationale">Το Eksoda χρησιμοποιεί την κάμερα μόνο για να διαβάζει τους κωδικούς QR των αποδείξεων. Τίποτα δεν καταγράφεται ούτε αποστέλλεται.</string>
-    <string name="scan_camera_denied">Μπορείτε επίσης να επικολλήσετε έναν σύνδεσμο απόδειξης ή να εισαγάγετε μια φωτογραφία του κωδικού QR.</string>
+    <string name="scan_camera_rationale">Η κάμερα διαβάζει QR και φωτογραφίζει αποδείξεις. Οι φωτογραφίες διαβάζονται τοπικά και δεν αποστέλλονται.</string>
+    <string name="scan_camera_denied">Μπορείς να επιλέξεις φωτογραφία από τη συλλογή ή να επικολλήσεις έναν σύνδεσμο απόδειξης.</string>
     <string name="scan_camera_allow">Να επιτρέπεται η κάμερα</string>
 
     <string name="feedback_importing">✓ Η απόδειξη %1$d αποθηκεύτηκε. Γίνεται εισαγωγή…</string>
@@ -19,7 +19,7 @@
     <string name="feedback_already_imported">Έχει ήδη εισαχθεί</string>
     <string name="feedback_already_pending">Έχει ήδη αποθηκευτεί. Γίνεται εισαγωγή.</string>
     <string name="feedback_not_a_receipt">Αυτός ο κωδικός QR δεν είναι απόδειξη.</string>
-    <string name="feedback_no_code_in_photo">Δεν βρέθηκε κωδικός QR σε αυτή τη φωτογραφία.</string>
+    <string name="feedback_no_code_in_photo">Δεν διαβάστηκε κείμενο ή QR. Δοκίμασε καθαρότερη φωτογραφία.</string>
     <string name="feedback_failed">Η απόδειξη δεν αποθηκεύτηκε. Δοκιμάστε ξανά.</string>
     <string name="feedback_view">Προβολή</string>
 
@@ -48,7 +48,7 @@
     <string name="imports_retry_failed">Δεν ήταν δυνατή η επανεκκίνηση της εισαγωγής.</string>
     <string name="imports_empty_hint">Οι αποδείξεις που σαρώνετε, επικολλάτε ή κοινοποιείτε εμφανίζονται εδώ όσο εισάγονται.</string>
     <string name="scan_camera_settings">Άνοιγμα ρυθμίσεων</string>
-    <string name="scan_capture">Φωτογράφιση απόδειξης (QR)</string>
+    <string name="scan_capture">Φωτογράφιση απόδειξης</string>
     <string name="scan_capture_failed">Η κάμερα δεν άνοιξε. Δοκίμασε φωτογραφία από τη συλλογή.</string>
     <string name="scan_ocr_title">Αναγνωρισμένο κείμενο απόδειξης</string>
     <string name="scan_ocr_review">Έλεγξε το κείμενο. Η προεπισκόπηση δεν αποθηκεύεται και δεν δημιουργεί έξοδο.</string>
@@ -60,4 +60,18 @@
     <string name="scan_ocr_reconciles">Τα ποσά συμφωνούν. Έλεγξε όλα τα είδη.</string>
     <string name="scan_ocr_mismatch">Ελλιπή ή ασύμφωνα ποσά. Διόρθωσε το κείμενο.</string>
     <string name="scan_ocr_warnings">Γραμμές ή ποσά για έλεγχο: %1$d</string>
+    <string name="photo_hint">Φωτογράφισε όλη την απόδειξη από πάνω, με τα προϊόντα, το σύνολο και το QR στο ίδιο κάδρο.</string>
+    <string name="full_receipt">Ολόκληρη απόδειξη</string>
+    <string name="from_gallery">Από τη συλλογή</string>
+    <string name="qr_scan">Σάρωση QR</string>
+    <string name="choose_receipt">Πώς θέλεις να περάσεις την απόδειξη;</string>
+    <string name="combine_photo">QR + φωτογραφία</string>
+    <string name="only_photo">Μόνο φωτογραφία</string>
+    <string name="only_qr">Μόνο QR</string>
+    <string name="summary_hint">Η εφαρμογή θα ζητήσει τα στοιχεία της απόδειξης από την ΑΑΔΕ. Θα διαβάσει τα προϊόντα από τη φωτογραφία στη συσκευή σου. Αν έχεις ήδη περάσει το QR, τα είδη θα προστεθούν στην ίδια απόδειξη.</string>
+    <string name="summary_failed">Δεν έγινε επαλήθευση του QR. Έλεγξε τη σύνδεση ή διάλεξε μόνο φωτογραφία.</string>
+    <string name="summary_mismatch">Έλεγξε ΑΦΜ, ημερομηνία, ΦΠΑ, είδη και σύνολο. Διόρθωσε το κείμενο μόνο με βάση την απόδειξη.</string>
+    <string name="confirm_same">Έλεγξα ότι είναι η ίδια απόδειξη και όλα τα είδη και ποσά συμφωνούν.</string>
+    <string name="confirm_distinct">Υπάρχει παρόμοια απόδειξη. Επιβεβαιώνω ότι πρόκειται για διαφορετική αγορά.</string>
+    <string name="confirm_items">Αποθήκευση ειδών</string>
 </resources>

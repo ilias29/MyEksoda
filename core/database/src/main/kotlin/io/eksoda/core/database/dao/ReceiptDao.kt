@@ -93,6 +93,16 @@ interface ReceiptDao {
     )
     suspend fun possibleReviewedDuplicate(vat: String, day: String, amount: Long): Boolean
 
+    @Query("SELECT EXISTS(SELECT 1 FROM receipt_item WHERE receipt_id = :id)")
+    suspend fun hasItems(id: String): Boolean
+
+    @Query(
+        """UPDATE receipt SET parser_version = :version, source_data = :source, updated_at = :now
+           WHERE id = :id AND provider_code = 'aade_fhm' AND status = 'active'
+           AND NOT EXISTS (SELECT 1 FROM receipt_item WHERE receipt_id = :id)""",
+    )
+    suspend fun addPhotoCoverage(id: String, version: String, source: String, now: Long): Int
+
     @Insert
     suspend fun insert(receipt: ReceiptEntity)
 

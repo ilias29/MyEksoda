@@ -20,10 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.eksoda.core.database.entity.BankRow
+import io.eksoda.engine.finance.BankCsv
 import io.eksoda.engine.finance.BankImportPreview
 import io.eksoda.engine.finance.BankStatement
 import io.eksoda.engine.finance.BankWorkbook
 import io.eksoda.engine.finance.CsvMapping
+import io.eksoda.feature.scan.BankPdf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -58,28 +60,47 @@ private data class BankOptions(
     }
 }
 
+internal fun pdfPreview(rows: List<List<String>>, account: String): BankImportPreview {
+    val mapping = CsvMapping(
+        date = 0,
+        description = 1,
+        amount = BANK_AMOUNT_COLUMN_INDEX,
+        sourceId = BANK_REFERENCE_COLUMN_INDEX,
+        decimalSeparator = '.',
+        datePattern = "uuuu-MM-dd",
+        hasHeader = false,
+    )
+    return BankCsv.previewRows(rows, account, mapping)
+}
+
 @Composable
 internal fun BankImportForm(model: AppViewModel) {
     var account by remember { mutableStateOf("") }
     var options by remember { mutableStateOf(BankOptions()) }
     var review by remember { mutableStateOf(BankReview()) }
     var busy by remember { mutableStateOf(false) }
-    val resolver = LocalContext.current.contentResolver
+    val context = LocalContext.current.applicationContext
+    val resolver = context.contentResolver
     val scope = rememberCoroutineScope()
     val selected = account.trim()
     val enabled = !busy && selected.isNotBlank()
-    fun prepare(load: (CsvMapping?) -> BankImportPreview) {
+    fun prepare(load: (BankOptions) -> BankImportPreview) {
         busy = true
         review = BankReview("Έλεγχος κινήσεων…")
         val settings = options
         scope.launch {
             try {
                 review = withContext(model.ioDispatcher) {
-                    val result = load(settings.mapping())
+                    val result = load(settings)
                     bankReview(result, model.bankHistory(selected).first())
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: BankPdf.Unreadable) {
+                review = BankReview(
+                    "Το PDF δεν επαληθεύτηκε. Διάλεξε πλήρες ψηφιακό αντίγραφο Πειραιώς " +
+                        "σε ευρώ, χωρίς κωδικό ή σάρωση, έως 100 σελίδες. Δοκίμασε και Excel.",
+                )
             } catch (_: Exception) {
                 review = BankReview(
                     "Αδυναμία ανάγνωσης. Έλεγξε το αρχείο ή επίλεξε χειροκίνητες ρυθμίσεις.",
@@ -91,11 +112,15 @@ internal fun BankImportForm(model: AppViewModel) {
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && enabled) {
-            prepare { mapping ->
+            prepare { settings ->
                 val data = requireNotNull(resolver.openInputStream(uri)).use {
                     BankWorkbook.readLimited(it, BANK_IMPORT_MAX_BYTES)
                 }
-                BankStatement.preview(data, selected, mapping)
+                if (BankPdf.matches(data)) {
+                    pdfPreview(BankPdf.rows(context, data), selected)
+                } else {
+                    BankStatement.preview(data, selected, settings.mapping())
+                }
             }
         }
     }
@@ -105,6 +130,7 @@ internal fun BankImportForm(model: AppViewModel) {
         account = it
         review = BankReview()
     }
+    Text("PDF Πειραιώς με κείμενο · έλεγξε λογαριασμό, ημερομηνίες και ποσά πριν τη φύλαξη.")
     Text("CSV UTF-8 ή Excel ενός φύλλου, με επικεφαλίδες και τιμές χωρίς τύπους.")
     BankSettings(options, !busy) {
         options = it
@@ -112,12 +138,12 @@ internal fun BankImportForm(model: AppViewModel) {
     }
     Button(enabled = enabled, onClick = {
         picker.launch(arrayOf("*/*"))
-    }) { Text("Επιλογή CSV ή Excel") }
+    }) { Text("Επιλογή PDF, CSV ή Excel") }
     PastedBankCsv(
         enabled = enabled,
         onChange = { review = BankReview() },
         onPreview = { pasted ->
-            prepare { mapping -> BankStatement.previewCsv(pasted, selected, mapping) }
+            prepare { BankStatement.previewCsv(pasted, selected, it.mapping()) }
         },
     )
     Text(review.message)
@@ -181,7 +207,7 @@ private fun BankAccount(
 @Composable
 private fun BankSettings(value: BankOptions, enabled: Boolean, change: (BankOptions) -> Unit) {
     TextButton(enabled = enabled, onClick = { change(value.copy(manual = !value.manual)) }) {
-        Text(if (value.manual) "Αυτόματη αναγνώριση" else "Χειροκίνητες ρυθμίσεις")
+        Text(if (value.manual) "Αυτόματη αναγνώριση" else "Ρυθμίσεις CSV και Excel")
     }
     if (!value.manual) {
         Text("Αυτόματη αναγνώριση στηλών · ημέρα/μήνας/έτος ή έτος-μήνας-ημέρα")

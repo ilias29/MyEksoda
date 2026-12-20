@@ -13,6 +13,18 @@ class BankReviewTest {
         BankStatement.previewCsv(header + rows, account)
 
     @Test
+    fun pdfUsesTheSameAccountReferenceAndConflictChecks() {
+        val row = listOf("2026-11-25", "Rent", "-50.00", "001")
+        val pdf = pdfPreview(listOf(row), "a")
+        val first = bankReview(pdf, emptyList())
+        assertEquals(-5000L, first.rows.single().amount)
+        assertTrue(bankReview(pdf, first.rows).rows.isEmpty())
+        assertTrue(bankReview(preview(payment), first.rows).rows.isEmpty())
+        val changed = pdfPreview(listOf(row.toMutableList().apply { set(2, "50.00") }), "a")
+        assertTrue(bankReview(changed, first.rows).rows.isEmpty())
+    }
+
+    @Test
     fun countsOnlyFreshRowsBeforeSaving() {
         val first = bankReview(preview(payment + payment), emptyList())
         assertEquals("001", first.rows.single().reference)

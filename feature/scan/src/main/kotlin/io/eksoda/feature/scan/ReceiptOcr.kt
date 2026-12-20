@@ -3,6 +3,8 @@ package io.eksoda.feature.scan
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
@@ -15,7 +17,7 @@ internal object ReceiptOcr {
         check(dir.isDirectory || dir.mkdirs())
         listOf("ell", "eng").forEach { language -> copyLanguageData(context, dir, language) }
         val bitmap = load(context, uri) ?: return null
-        return recognize(root, bitmap)
+        return recognize(root, upright(context, uri, bitmap))
     }
 
     private fun copyLanguageData(context: Context, dir: File, language: String) {
@@ -49,6 +51,27 @@ internal object ReceiptOcr {
         bitmap.recycle()
     }
 
+    private fun upright(context: Context, uri: Uri, bitmap: Bitmap): Bitmap {
+        val orientation = runCatching {
+            context.contentResolver.openInputStream(uri)?.use {
+                ExifInterface(it).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL,
+                )
+            }
+        }.getOrNull()
+        val angle = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> QUARTER_TURN
+            ExifInterface.ORIENTATION_ROTATE_180 -> HALF_TURN
+            ExifInterface.ORIENTATION_ROTATE_270 -> -QUARTER_TURN
+            else -> return bitmap
+        }
+        val matrix = Matrix().apply { setRotate(angle) }
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (rotated !== bitmap) bitmap.recycle()
+        return rotated
+    }
+
     private fun load(context: Context, uri: Uri): Bitmap? {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -68,5 +91,7 @@ internal object ReceiptOcr {
         }
     }
 
+    private const val QUARTER_TURN = 90f
+    private const val HALF_TURN = 180f
     private const val MAX_IMAGE_EDGE = 4096
 }

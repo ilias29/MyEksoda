@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.androidx.paging.compose)
     // QR decoding on the device, with no network and no telemetry. Never ML Kit.
     implementation(libs.zxing.cpp)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 }
 

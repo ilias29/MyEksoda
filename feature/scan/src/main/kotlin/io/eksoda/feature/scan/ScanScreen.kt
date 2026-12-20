@@ -73,6 +73,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.eksoda.core.data.repository.QrSummary
+import io.eksoda.core.data.repository.ReviewedReceiptResult
 import io.eksoda.core.designsystem.theme.EksodaTheme
 import kotlinx.coroutines.delay
 import zxingcpp.BarcodeReader
@@ -129,6 +131,7 @@ fun ScanRoute(
         onShowImports = onShowImports,
         onViewReceipt = onViewReceipt,
         onSaveReviewed = reviewed::save,
+        onSaveCombined = reviewed::saveCombined,
         onCapturePhoto = {
             if (pendingCapture == null) {
                 var file: File? = null
@@ -193,6 +196,7 @@ fun ScanScreen(
             io.eksoda.core.data.repository.ReviewedReceiptInput,
         ) -> io.eksoda.core.data.repository.ReviewedReceiptResult
     )? = null,
+    onSaveCombined: (suspend (QrSummary, String, Boolean) -> ReviewedReceiptResult)? = null,
 ) {
     val context = LocalContext.current
     var hasPermission by remember {
@@ -222,14 +226,14 @@ fun ScanScreen(
 
     Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (hasPermission) {
+            if (state.qrMode && hasPermission) {
                 CameraPreview(
                     torchOn = state.torchOn,
                     onTorchAvailable = { torchAvailable = it },
                     onQrCode = { onEvent(ScanEvent.CodeScanned(it)) },
                 )
                 Viewfinder(modifier = Modifier.align(Alignment.Center))
-            } else {
+            } else if (state.qrMode) {
                 CameraRationale(
                     denied = asked,
                     onAllow = { permissionLauncher.launch(Manifest.permission.CAMERA) },
@@ -246,9 +250,25 @@ fun ScanScreen(
             }
             Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 TopBar(onClose = onClose, onShowImports = onShowImports)
+                if (state.qrMode) {
+                    Button(
+                        onClick = { onEvent(ScanEvent.ModeChanged) },
+                        enabled = !state.readingPhoto,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) { Text(stringResource(R.string.full_receipt)) }
+                }
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     if (state.readingPhoto) {
                         CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    }
+                    if (!state.qrMode && !state.readingPhoto) {
+                        PhotoActions(
+                            onCapture = onCapturePhoto?.takeIf { hasPermission },
+                            onPick = onPickPhoto,
+                            onQr = { onEvent(ScanEvent.ModeChanged) },
+                            onAllow = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                            modifier = Modifier.align(Alignment.Center),
+                        )
                     }
                     FeedbackChip(
                         feedback = state.feedback,
@@ -259,16 +279,19 @@ fun ScanScreen(
                 }
                 BottomBar(
                     state = state,
-                    torchAvailable = hasPermission && torchAvailable,
+                    torchAvailable = state.qrMode && hasPermission && torchAvailable,
                     onEvent = onEvent,
                     onPickPhoto = onPickPhoto,
-                    onCapturePhoto = onCapturePhoto,
+                    onCapturePhoto = onCapturePhoto?.takeIf { hasPermission },
                     onDone = onDone,
                 )
             }
         }
     }
 
+    state.photo?.let { photo ->
+        PhotoChoice(state, photo, onEvent, onSaveCombined, onViewReceipt)
+    }
     state.recognizedText?.let { recognized ->
         ReviewedReceiptDialog(
             recognized = recognized,
@@ -401,7 +424,7 @@ private fun BottomBar(
                     tint = Color.White,
                 )
             }
-            if (onCapturePhoto != null) {
+            if (state.qrMode && onCapturePhoto != null) {
                 IconButton(onClick = onCapturePhoto, enabled = !state.readingPhoto) {
                     Icon(
                         Icons.Default.CameraAlt,
@@ -410,12 +433,14 @@ private fun BottomBar(
                     )
                 }
             }
-            IconButton(onClick = onPickPhoto, enabled = !state.readingPhoto) {
-                Icon(
-                    imageVector = Icons.Default.PhotoLibrary,
-                    contentDescription = stringResource(R.string.scan_photo),
-                    tint = Color.White,
-                )
+            if (state.qrMode) {
+                IconButton(onClick = onPickPhoto, enabled = !state.readingPhoto) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoLibrary,
+                        contentDescription = stringResource(R.string.scan_photo),
+                        tint = Color.White,
+                    )
+                }
             }
         }
         Button(onClick = onDone) {
@@ -546,7 +571,14 @@ private fun CameraPreview(
     var camera by remember { mutableStateOf<Camera?>(null) }
     val reader = remember {
         // Receipts carry QR codes only. Looking for other formats makes each frame slower.
-        BarcodeReader(BarcodeReader.Options(formats = setOf(BarcodeReader.Format.QR_CODE)))
+        BarcodeReader(
+            BarcodeReader.Options(
+                formats = setOf(BarcodeReader.Format.QR_CODE),
+                tryHarder = true,
+                tryRotate = true,
+                tryDownscale = true,
+            ),
+        )
     }
     val preview = remember { Preview.Builder().build() }
     val analysis = remember {
@@ -581,7 +613,8 @@ private fun CameraPreview(
                     if (!active) return@addListener
                     preview.surfaceProvider = previewView.surfaceProvider
                     analysis.setAnalyzer(analyzerExecutor) { image ->
-                        val text = image.use { reader.read(it) }.firstNotNullOfOrNull { it.text }
+                        val codes = image.use { reader.read(it) }.mapNotNull { it.text }
+                        val text = receiptCode(codes)
                         if (text != null) {
                             ContextCompat.getMainExecutor(context).execute { currentOnQrCode(text) }
                         }
