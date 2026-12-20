@@ -47,4 +47,20 @@ class BankCorrectionTest {
         assertThat(dao.bankHistory("A").first().single()).isEqualTo(debit.copy(kind = "TRANSFER"))
         assertThat(dao.bankHistory("B").first().single()).isEqualTo(other)
     }
+    @Test
+    fun deletesOnlySelectedRowsAndRejectsStaleSnapshots() = runTest {
+        val dao = database.cashDao()
+        val first = BankRow("A", "1", "2026-03-01", "payment", -1234, "EXPENSE", "UNCLASSIFIED")
+        val second = first.copy(reference = "2")
+        val other = first.copy(account = "B")
+        dao.importBank(listOf(first, second, other))
+        val stale = second.copy(description = "changed")
+        val rejected = runCatching { dao.deleteBankRows(listOf(first, stale)) }
+        assertThat(rejected.isFailure).isEqualTo(true)
+        assertThat(dao.bankHistory("A").first().size).isEqualTo(2)
+        assertThat(dao.deleteBankRows(listOf(first))).isEqualTo(1)
+        assertThat(dao.bankHistory("A").first().single()).isEqualTo(second)
+        assertThat(dao.bankHistory("B").first().single()).isEqualTo(other)
+        assertThat(dao.importBank(listOf(first))).isEqualTo(1)
+    }
 }

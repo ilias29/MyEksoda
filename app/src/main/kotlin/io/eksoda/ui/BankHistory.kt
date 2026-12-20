@@ -1,6 +1,8 @@
 package io.eksoda.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -54,6 +56,13 @@ internal fun BankHistory(rows: List<BankRow>, model: AppViewModel) {
             sum.subtract(BigDecimal.valueOf(row.amount, 2))
         }
     }
+    var deletion by remember { mutableStateOf<List<BankRow>?>(null) }
+    TextButton(onClick = { deletion = rows.toList() }) {
+        Text("Διαγραφή κινήσεων λογαριασμού")
+    }
+    deletion?.let { selected ->
+        DeleteBankDialog(selected, model, onClose = { deletion = null })
+    }
     Text("Καθαρά έξοδα λογαριασμού   " + spending.toPlainString() + " €")
     for (row in rows.drop(start).take(10)) {
         key(row.account, row.reference) {
@@ -96,9 +105,51 @@ internal fun BankHistory(rows: List<BankRow>, model: AppViewModel) {
                     }
                 }
             }
+            TextButton(onClick = { deletion = listOf(row) }) {
+                Text("Διαγραφή κίνησης")
+            }
             if (failed) Text("Η αλλαγή δεν αποθηκεύτηκε. Δοκίμασε ξανά.")
         }
     }
     if (start > 0) TextButton(onClick = { page-- }) { Text("Προηγούμενες κινήσεις") }
     if (start + 10 < rows.size) TextButton(onClick = { page++ }) { Text("Επόμενες κινήσεις") }
+}
+
+@Composable
+private fun DeleteBankDialog(rows: List<BankRow>, model: AppViewModel, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var deleting by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!deleting) onClose() },
+        title = { Text("Διαγραφή τραπεζικών κινήσεων;") },
+        text = {
+            Text(
+                "Θα διαγραφούν ${rows.size} κινήσεις του ${rows.first().account}. " +
+                    "Οι αντιστοιχίσεις και οι φορολογικοί έλεγχοι αυτών θα αφαιρεθούν. " +
+                    "Οι αποδείξεις παραμένουν. Μπορείς να εισαγάγεις ξανά το αρχείο.",
+            )
+            if (failed) Text("Η διαγραφή απέτυχε. Έλεγξε τις κινήσεις και δοκίμασε ξανά.")
+        },
+        confirmButton = {
+            Button(enabled = !deleting, onClick = {
+                deleting = true
+                scope.launch {
+                    try {
+                        model.deleteBank(rows)
+                        onClose()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        failed = true
+                    } finally {
+                        deleting = false
+                    }
+                }
+            }) { Text("Διαγραφή") }
+        },
+        dismissButton = {
+            TextButton(enabled = !deleting, onClick = onClose) { Text("Ακύρωση") }
+        },
+    )
 }

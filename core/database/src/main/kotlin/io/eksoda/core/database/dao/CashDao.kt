@@ -354,6 +354,23 @@ interface CashDao {
     @Query("SELECT * FROM finance_bank WHERE account = :account AND reference = :reference")
     suspend fun findBank(account: String, reference: String): BankRow?
 
+    @Query("DELETE FROM finance_bank WHERE account = :account AND reference = :reference")
+    suspend fun deleteBankRow(account: String, reference: String): Int
+
+    /** Delete only the reviewed rows. Foreign keys remove their links and tax reviews. */
+    @Transaction
+    suspend fun deleteBankRows(rows: List<BankRow>): Int {
+        for (row in rows) {
+            check(findBank(row.account, row.reference) == row) { "Bank movement changed" }
+        }
+        var deleted = 0
+        for (row in rows) {
+            check(deleteBankRow(row.account, row.reference) == 1)
+            deleted++
+        }
+        return deleted
+    }
+
     @Query("SELECT * FROM finance_bank WHERE account = :account ORDER BY day DESC, reference")
     fun bankHistory(account: String): Flow<List<BankRow>>
 

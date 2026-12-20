@@ -3,6 +3,11 @@
 What changed in each release of Eksoda. Earlier releases are described on the
 [Releases](https://github.com/tsaklidis/MyEksoda/releases) page.
 
+## 0.5.3
+
+- Delete individual imported bank movements or the reviewed movements of one account.
+- Linked receipts remain saved. Bank links and tax reviews for deleted movements are removed.
+
 ## 0.5.2 - Piraeus PDF and receipt photos
 
 Choose a digital Piraeus EUR statement in the bank importer. Check the preview and duplicate
