@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Gavel
@@ -367,10 +366,10 @@ private fun RowIcon(icon: ImageVector) {
 }
 
 /**
- * Who made the app, with links to the author's GitHub profile, email and PayPal (for donations:
+ * Who made the app, with links to the author's GitHub profile and PayPal (for donations:
  * the app is free), and the license notice the GPL asks an interactive program to show
  * (copyright, no warranty, where the license is).
- * When no app can open a link (no browser or no mail app), the address is copied instead and a
+ * When no app can open a link (no browser), the address is copied instead and a
  * short message says so.
  */
 @Composable
@@ -404,12 +403,6 @@ private fun Credits() {
         onClick = { open(GITHUB_URL, GITHUB_URL) },
     )
     LinkRow(
-        label = stringResource(R.string.settings_email),
-        value = EMAIL,
-        icon = Icons.Outlined.Email,
-        onClick = { open("mailto:$EMAIL", EMAIL) },
-    )
-    LinkRow(
         label = stringResource(R.string.settings_donate),
         value = DONATE_LABEL,
         icon = Icons.Outlined.VolunteerActivism,
@@ -428,7 +421,6 @@ private const val LICENSE_URL = "https://github.com/tsaklidis/MyEksoda/blob/mast
 private const val LICENSE_LABEL = "GPL-3.0"
 private const val GITHUB_URL = "https://github.com/tsaklidis"
 private const val GITHUB_LABEL = "github.com/tsaklidis"
-private const val EMAIL = "stefanos@tsaklidis.gr"
 private const val DONATE_URL = "https://paypal.me/stsaklidis"
 private const val DONATE_LABEL = "paypal.me/stsaklidis"
 
