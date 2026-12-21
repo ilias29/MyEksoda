@@ -110,50 +110,7 @@ internal fun AllocationPanel(model: AppViewModel) {
             Text(if (result == null) "Φόρτωση…" else "Αδυναμία υπολογισμού.")
         } else {
             AllocationSummary(state, today)
-            AllocationKind.entries.forEach { kind ->
-                TextButton(
-                    enabled = !busy && (
-                        kind == AllocationKind.ACCOUNT ||
-                            kind == AllocationKind.PAYROLL || state.accounts.isNotEmpty()
-                        ),
-                    onClick = {
-                        form = if (kind == AllocationKind.PAYROLL) {
-                            AllocationForm(
-                                kind,
-                                amount = state.payroll?.let { euros(it.expectedMinor) }.orEmpty(),
-                                date = state.payroll?.payday ?: today.plusMonths(1).toString(),
-                                extraIncome = state.payroll?.let {
-                                    euros(it.extraExpectedMinor)
-                                }.orEmpty(),
-                                possibleIncrease = state.payroll?.let {
-                                    euros(it.possibleIncreaseMinor)
-                                }.orEmpty(),
-                                firstSavings = state.payroll?.initialSavingsMinor?.let(
-                                    ::euros,
-                                ).orEmpty(),
-                                dailyLimit = state.payroll?.let {
-                                    euros(it.dailyLimitMinor)
-                                }.orEmpty(),
-                            )
-                        } else {
-                            AllocationForm(
-                                kind,
-                                account = state.accounts.firstOrNull()?.name.orEmpty(),
-                            )
-                        }
-                    },
-                ) {
-                    Text(
-                        if (kind ==
-                            AllocationKind.PAYROLL
-                        ) {
-                            "Ορισμός μισθοδοσίας"
-                        } else {
-                            "+ " + kind.label
-                        },
-                    )
-                }
-            }
+            AllocationCreateButtons(state, today, busy) { form = it }
             if (state.payroll != null) {
                 TextButton(enabled = !busy, onClick = {
                     confirmation = "Διαγραφή πλάνου μισθοδοσίας; Δεν διαγράφονται έσοδα." to
@@ -207,6 +164,44 @@ internal fun AllocationPanel(model: AppViewModel) {
         }
         Text(message)
     }
+}
+
+@Composable
+private fun AllocationCreateButtons(
+    state: AllocationState,
+    today: LocalDate,
+    busy: Boolean,
+    edit: (AllocationForm) -> Unit,
+) {
+    AllocationKind.entries.forEach { kind ->
+        val isPayroll = kind == AllocationKind.PAYROLL
+        TextButton(
+            enabled = !busy && (kind == AllocationKind.ACCOUNT || isPayroll || state.accounts.isNotEmpty()),
+            onClick = { edit(initialAllocationForm(state, today, kind)) },
+        ) {
+            Text(if (isPayroll) "Ορισμός μισθοδοσίας" else "+ " + kind.label)
+        }
+    }
+}
+
+private fun initialAllocationForm(
+    state: AllocationState,
+    today: LocalDate,
+    kind: AllocationKind,
+): AllocationForm {
+    if (kind != AllocationKind.PAYROLL) {
+        return AllocationForm(kind, account = state.accounts.firstOrNull()?.name.orEmpty())
+    }
+    val plan = state.payroll
+    return AllocationForm(
+        kind,
+        amount = plan?.let { euros(it.expectedMinor) }.orEmpty(),
+        date = plan?.payday ?: today.plusMonths(1).toString(),
+        extraIncome = plan?.let { euros(it.extraExpectedMinor) }.orEmpty(),
+        possibleIncrease = plan?.let { euros(it.possibleIncreaseMinor) }.orEmpty(),
+        firstSavings = plan?.initialSavingsMinor?.let(::euros).orEmpty(),
+        dailyLimit = plan?.let { euros(it.dailyLimitMinor) }.orEmpty(),
+    )
 }
 
 @Composable

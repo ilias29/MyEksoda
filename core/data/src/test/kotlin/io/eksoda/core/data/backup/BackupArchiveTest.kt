@@ -29,6 +29,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+// Keep the archive round-trip regression cases together with their shared Room fixture.
+@Suppress("TooManyFunctions")
 @RunWith(AndroidJUnit4::class)
 class BackupArchiveTest {
     private lateinit var database: EksodaDatabase
