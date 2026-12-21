@@ -176,7 +176,9 @@ private fun AllocationCreateButtons(
     AllocationKind.entries.forEach { kind ->
         val isPayroll = kind == AllocationKind.PAYROLL
         TextButton(
-            enabled = !busy && (kind == AllocationKind.ACCOUNT || isPayroll || state.accounts.isNotEmpty()),
+            enabled =
+            !busy &&
+                (kind == AllocationKind.ACCOUNT || isPayroll || state.accounts.isNotEmpty()),
             onClick = { edit(initialAllocationForm(state, today, kind)) },
         ) {
             Text(if (isPayroll) "Ορισμός μισθοδοσίας" else "+ " + kind.label)
