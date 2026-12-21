@@ -81,7 +81,7 @@ internal fun BankHistory(rows: List<BankRow>, model: AppViewModel) {
                 ) + " €",
             )
             Box {
-                TextButton(enabled = !saving, onClick = { expanded = true }) {
+                TextButton(enabled = !saving && !row.reference.startsWith("allocation-transfer:"), onClick = { expanded = true }) {
                     Text((current?.label ?: "Κατηγορία") + " · Αλλαγή")
                 }
                 DropdownMenu(expanded, { expanded = false }) {
@@ -126,6 +126,7 @@ private fun DeleteBankDialog(rows: List<BankRow>, model: AppViewModel, onClose: 
         text = {
             Text(
                 "Θα διαγραφούν ${rows.size} κινήσεις του ${rows.first().account}. " +
+                    "Οι εσωτερικές μεταφορές θα διαγραφούν και από τον άλλο λογαριασμό. " +
                     "Οι αντιστοιχίσεις και οι φορολογικοί έλεγχοι αυτών θα αφαιρεθούν. " +
                     "Οι αποδείξεις παραμένουν. Μπορείς να εισαγάγεις ξανά το αρχείο.",
             )

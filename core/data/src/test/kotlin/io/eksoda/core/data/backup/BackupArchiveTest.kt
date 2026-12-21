@@ -89,6 +89,22 @@ class BackupArchiveTest {
     }
 
     @Test
+    fun `allocation data survives encrypted archive payload restore`() {
+        db.execSQL("INSERT INTO finance_budget_account VALUES ('A', '2026-01-01', 1000)")
+        db.execSQL("INSERT INTO finance_envelope VALUES ('e', 'goal', 'A', 100, 500)")
+        db.execSQL("INSERT INTO finance_obligation VALUES ('s', 'plan', 'A', 100, '2026-01-01', 1, 0, 1)")
+        db.execSQL("INSERT INTO finance_payroll_budget VALUES ('current', '2026-02-01', 1000)")
+        val before = dump()
+        val written = transaction { BackupArchive.write(db) }
+        db.execSQL("DELETE FROM finance_budget_account")
+        db.execSQL("DELETE FROM finance_envelope")
+        db.execSQL("DELETE FROM finance_obligation")
+        db.execSQL("DELETE FROM finance_payroll_budget")
+        transaction { BackupArchive.restore(db, written.bytes) }
+        assertThat(dump()).isEqualTo(before)
+    }
+
+    @Test
     fun `decimals are written as decimal strings without the scale suffix`() {
         val written = transaction { BackupArchive.write(db) }
         val receipts = entry(written.bytes, "receipt.ndjson")

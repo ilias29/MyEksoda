@@ -3,6 +3,15 @@
 What changed in each release of Eksoda. Earlier releases are described on the
 [Releases](https://github.com/tsaklidis/MyEksoda/releases) page.
 
+## 0.5.4
+
+- Add account opening balances, savings envelopes, dated installments and recurring account-specific obligations.
+- Add a payday allocation preview and spendable balance calculated from the existing cash/bank ledger.
+- Record paired internal transfers atomically without counting them as income or expenses.
+- Delete mistaken cash movements; paired internal transfers delete both legs together.
+- Edit or remove account plans, savings envelopes and obligations without removing underlying history.
+- Extend encrypted backup and additive Room migration to include allocation data.
+
 ## 0.5.3
 
 - Delete individual imported bank movements or the reviewed movements of one account.

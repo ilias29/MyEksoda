@@ -138,6 +138,24 @@ class MigrationTest {
     }
 
     @Test
+    fun `8 to 9 keeps existing finance movements and adds planning tables`() {
+        helper.createDatabase(NAME, 8).use { db ->
+            db.execSQL("INSERT INTO finance_cash VALUES ('c', '2026-01-01', 'test', -100, 'UNCLASSIFIED')")
+            db.execSQL("INSERT INTO finance_bank VALUES ('A', 'r', '2026-01-01', 'test', -100, 'EXPENSE', 'UNCLASSIFIED')")
+            db.execSQL("INSERT INTO finance_subscription VALUES ('s', 'test', 100)")
+        }
+        helper.runMigrationsAndValidate(NAME, 9, true).use { db ->
+            assertThat(db.count("finance_cash")).isEqualTo(1)
+            assertThat(db.count("finance_bank")).isEqualTo(1)
+            assertThat(db.count("finance_subscription")).isEqualTo(1)
+            assertThat(db.count("finance_budget_account")).isEqualTo(0)
+            assertThat(db.count("finance_envelope")).isEqualTo(0)
+            assertThat(db.count("finance_obligation")).isEqualTo(0)
+            assertThat(db.count("finance_payroll_budget")).isEqualTo(0)
+        }
+    }
+
+    @Test
     fun `the first release upgrades to the current schema in one go`() {
         // 0.1.1 shipped schema 4: its users go through every migration at once.
         helper.createDatabase(NAME, 4).use { db ->
@@ -162,7 +180,7 @@ class MigrationTest {
             db.execSQL("INSERT INTO tombstone (entity, id, deleted_at) VALUES ('receipt', 'r0', 1)")
         }
 
-        helper.runMigrationsAndValidate(NAME, 8, true).use { db ->
+        helper.runMigrationsAndValidate(NAME, 9, true).use { db ->
             assertThat(db.count("household")).isEqualTo(1)
             assertThat(db.count("receipt")).isEqualTo(1)
             assertThat(db.count("receipt_item")).isEqualTo(1)

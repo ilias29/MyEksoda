@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,11 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.eksoda.core.database.entity.CashRow
 import io.eksoda.engine.finance.BankLedger
 import io.eksoda.engine.finance.ManualCashEntry
 import io.eksoda.engine.finance.MovementKind
 import io.eksoda.engine.finance.SpendingCategory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -60,6 +64,34 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
         SpendingCategory.RENT,
         SpendingCategory.LOAN_PAYMENT,
     )
+    var deleting by remember { mutableStateOf<CashRow?>(null) }
+    deleting?.let { row ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) deleting = null },
+            title = { Text("Διαγραφή λανθασμένης κίνησης;") },
+            text = { Text(row.description + " · " + BigDecimal.valueOf(row.amountMinor, 2) + " €") },
+            confirmButton = {
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            withContext(model.ioDispatcher) { model.database.get().cashDao().deleteCash(row) }
+                            deleting = null
+                            message = "Η κίνηση διαγράφηκε."
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            message = "Η διαγραφή απέτυχε."
+                            deleting = null
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }) { Text("Διαγραφή") }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { deleting = null }) { Text("Ακύρωση") } },
+        )
+    }
     val listState = rememberLazyListState()
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -75,6 +107,7 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
         ) {
             val sections = listOf(
                 "Μετρητά",
+                "Κατανομή χρημάτων",
                 "Μέχρι τον μισθό",
                 "Μήνας",
                 "Τράπεζες",
@@ -172,6 +205,7 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                         "ή καταθέσεις μεταξύ δικών σου λογαριασμών.",
                 )
             }
+            item { AllocationPanel(model) }
             item { PaydayPanel(model) }
             item { MonthlyOverviewPanel(model) }
             item { BankImportForm(model) }
@@ -184,6 +218,7 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                     row.day + "   " + row.description + "   €" +
                         BigDecimal.valueOf(row.amountMinor, 2).toPlainString(),
                 )
+                TextButton(onClick = { deleting = row }) { Text("Διαγραφή λανθασμένης κίνησης") }
             }
         }
     }

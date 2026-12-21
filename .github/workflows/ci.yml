@@ -59,7 +59,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: finance-room-schema
-          path: core/database/schemas/io.eksoda.core.database.EksodaDatabase/8.json
+          path: core/database/schemas/io.eksoda.core.database.EksodaDatabase/9.json
           if-no-files-found: warn
           retention-days: 7
 
