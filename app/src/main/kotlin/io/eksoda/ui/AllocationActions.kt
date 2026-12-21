@@ -94,7 +94,10 @@ internal suspend fun AppViewModel.savePayrollBudget(row: PayrollBudgetRow) =
         require(row.extraExpectedMinor >= 0 && row.possibleIncreaseMinor >= 0)
         require((row.initialSavingsMinor ?: 0L) >= 0)
         require(row.dailyLimitMinor >= 0)
-        Math.addExact(Math.addExact(row.expectedMinor, row.extraExpectedMinor), row.possibleIncreaseMinor)
+        Math.addExact(
+            Math.addExact(row.expectedMinor, row.extraExpectedMinor),
+            row.possibleIncreaseMinor,
+        )
         database.get().allocationDao().savePayroll(row)
     }
 

@@ -365,7 +365,7 @@ private fun RowIcon(icon: ImageVector) {
 }
 
 /**
- * Who made the app, with links to the author's GitHub profile and the license notice the GPL asks an interactive program to show
+ * Who made the app, with a link to the author's GitHub profile and the GPL notice
  * (copyright, no warranty, where the license is).
  * When no app can open a link (no browser), the address is copied instead and a
  * short message says so.

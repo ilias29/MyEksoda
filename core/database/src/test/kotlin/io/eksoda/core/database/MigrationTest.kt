@@ -181,9 +181,15 @@ class MigrationTest {
         helper.runMigrationsAndValidate(NAME, 10, true).use { db ->
             db.query("SELECT * FROM finance_payroll_budget").use { row ->
                 assertThat(row.moveToFirst()).isTrue()
-                assertThat(row.getLong(row.getColumnIndexOrThrow("expectedMinor"))).isEqualTo(12345L)
-                assertThat(row.getLong(row.getColumnIndexOrThrow("extraExpectedMinor"))).isEqualTo(0L)
-                assertThat(row.getLong(row.getColumnIndexOrThrow("possibleIncreaseMinor"))).isEqualTo(0L)
+                assertThat(
+                    row.getLong(row.getColumnIndexOrThrow("expectedMinor")),
+                ).isEqualTo(12345L)
+                assertThat(
+                    row.getLong(row.getColumnIndexOrThrow("extraExpectedMinor")),
+                ).isEqualTo(0L)
+                assertThat(
+                    row.getLong(row.getColumnIndexOrThrow("possibleIncreaseMinor")),
+                ).isEqualTo(0L)
                 assertThat(row.isNull(row.getColumnIndexOrThrow("initialSavingsMinor"))).isTrue()
                 assertThat(row.getLong(row.getColumnIndexOrThrow("dailyLimitMinor"))).isEqualTo(0L)
             }

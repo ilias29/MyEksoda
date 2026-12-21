@@ -99,7 +99,9 @@ class BackupArchiveTest {
         db.execSQL(
             "INSERT INTO finance_obligation VALUES ('s', 'plan', 'A', 100, '2026-01-01', 1, 0, 1)",
         )
-        db.execSQL("INSERT INTO finance_payroll_budget VALUES ('current', '2026-02-01', 1000, 300, 50, 200, 10)")
+        db.execSQL(
+            "INSERT INTO finance_payroll_budget VALUES ('current', '2026-02-01', 1000, 300, 50, 200, 10)",
+        )
         val before = dump()
         val written = transaction { BackupArchive.write(db) }
         db.execSQL("DELETE FROM finance_budget_account")

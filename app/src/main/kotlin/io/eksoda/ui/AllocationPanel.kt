@@ -122,12 +122,18 @@ internal fun AllocationPanel(model: AppViewModel) {
                                 kind,
                                 amount = state.payroll?.let { euros(it.expectedMinor) }.orEmpty(),
                                 date = state.payroll?.payday ?: today.plusMonths(1).toString(),
-                                extraIncome = state.payroll?.let { euros(it.extraExpectedMinor) }.orEmpty(),
+                                extraIncome = state.payroll?.let {
+                                    euros(it.extraExpectedMinor)
+                                }.orEmpty(),
                                 possibleIncrease = state.payroll?.let {
                                     euros(it.possibleIncreaseMinor)
                                 }.orEmpty(),
-                                firstSavings = state.payroll?.initialSavingsMinor?.let(::euros).orEmpty(),
-                                dailyLimit = state.payroll?.let { euros(it.dailyLimitMinor) }.orEmpty(),
+                                firstSavings = state.payroll?.initialSavingsMinor?.let(
+                                    ::euros,
+                                ).orEmpty(),
+                                dailyLimit = state.payroll?.let {
+                                    euros(it.dailyLimitMinor)
+                                }.orEmpty(),
                             )
                         } else {
                             AllocationForm(
