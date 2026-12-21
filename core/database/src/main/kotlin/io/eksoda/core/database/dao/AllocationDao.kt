@@ -1,13 +1,17 @@
 package io.eksoda.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
+import io.eksoda.core.database.entity.BankRow
 import io.eksoda.core.database.entity.BudgetAccountRow
 import io.eksoda.core.database.entity.EnvelopeRow
 import io.eksoda.core.database.entity.ObligationRow
 import io.eksoda.core.database.entity.PayrollBudgetRow
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 @Dao
 interface AllocationDao {
@@ -78,4 +82,46 @@ interface AllocationDao {
         day: String,
         amount: Long,
     ): Int
+
+    @Query(
+        """SELECT amount FROM finance_bank WHERE account = :account AND day BETWEEN :start AND :end
+           UNION ALL
+           SELECT amountMinor FROM finance_cash
+           WHERE :account = 'cash' AND day BETWEEN :start AND :end""",
+    )
+    suspend fun accountAmounts(account: String, start: String, end: String): List<Long>
+
+    @Insert
+    suspend fun insertTransferLegs(rows: List<BankRow>)
+
+    @Query("UPDATE finance_payday_plan SET needsReview = 1 WHERE id = 'current'")
+    suspend fun invalidatePaydayBalance()
+
+    /** All validation and both legs are in the same transaction. */
+    @Transaction
+    suspend fun recordTransfer(
+        from: String,
+        to: String,
+        amount: Long,
+        day: String,
+        reference: String,
+    ) {
+        require(from != to && amount > 0 && reference.startsWith("allocation-transfer:"))
+        val source = checkNotNull(account(from))
+        val destination = checkNotNull(account(to))
+        val date = LocalDate.parse(day)
+        require(date >= LocalDate.parse(source.openingDay))
+        require(date >= LocalDate.parse(destination.openingDay))
+        val balance = accountAmounts(from, source.openingDay, day)
+            .fold(source.openingMinor) { sum, value -> Math.addExact(sum, value) }
+        require(balance >= amount)
+        check(matchingTransfers(from, to, day, amount) == 0)
+        insertTransferLegs(
+            listOf(
+                BankRow(from, reference, day, "Transfer to $to", -amount, "TRANSFER", "UNCLASSIFIED"),
+                BankRow(to, reference, day, "Transfer from $from", amount, "TRANSFER", "UNCLASSIFIED"),
+            ),
+        )
+        invalidatePaydayBalance()
+    }
 }

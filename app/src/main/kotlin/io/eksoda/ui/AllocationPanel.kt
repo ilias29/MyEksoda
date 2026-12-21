@@ -129,10 +129,10 @@ internal fun AllocationPanel(model: AppViewModel) {
                     { model.removeEnvelope(row.id) }
             }
             ObligationAllocationRows(state, !busy, { form = it }, { row ->
-                confirmation = "Διαγραφή υποχρέωσης από το πλάνο; Οι πραγματικές κινήσεις διατηρούνται." to
+                confirmation = "Διαγραφή υποχρέωσης; Οι πραγματικές κινήσεις διατηρούνται." to
                     { model.removeBudgetObligation(row.id) }
             }, { row ->
-                confirmation = "Έχει ήδη καταχωριστεί η πραγματική πληρωμή; Δεν θα δημιουργηθεί νέο έξοδο." to
+                confirmation = "Έχει καταχωριστεί η πληρωμή; Δεν θα δημιουργηθεί νέο έξοδο." to
                     { model.finishObligation(row) }
             })
             form?.let { current ->
@@ -179,7 +179,7 @@ private fun AllocationSummary(state: AllocationState, today: LocalDate) {
         Text("Προβλεπόμενος μισθός: " + euros(it.expectedMinor) + " € · " + it.payday)
     }
     state.salaryAfterTargets(today)?.let {
-        Text("Εκτίμηση μισθού μετά τους στόχους και τις υποχρεώσεις επόμενου κύκλου: " + euros(it) + " €")
+        Text("Μισθός μετά τους στόχους και τις επόμενες υποχρεώσεις: " + euros(it) + " €")
     }
     Text("Μόνο λογαριασμοί με αρχικό υπόλοιπο. Οι παλιές λίστες πλάνων δεν προσμετρώνται εδώ.")
     state.balances(today).forEach { row ->
@@ -251,7 +251,11 @@ private fun ObligationAllocationRows(
             TextButton(enabled = enabled, onClick = {
                 edit(
                     AllocationForm(
-                        if (row.monthly) AllocationKind.SUBSCRIPTION else AllocationKind.INSTALLMENT,
+                        if (row.monthly) {
+                            AllocationKind.SUBSCRIPTION
+                        } else {
+                            AllocationKind.INSTALLMENT
+                        },
                         row.id, row.name, row.account,
                         amount = euros(row.amountMinor), date = row.due, billingDay = row.billingDay,
                     ),
@@ -278,8 +282,12 @@ private fun AllocationEditor(
         onDismissRequest = { if (!busy) close() },
         title = { Text(form.kind.label) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (form.kind == AllocationKind.ACCOUNT && !form.existing && existingAccounts.isNotEmpty()) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val chooseExisting = form.kind == AllocationKind.ACCOUNT && !form.existing
+                if (chooseExisting && existingAccounts.isNotEmpty()) {
                     AccountPicker("Υπάρχων λογαριασμός", form.name, existingAccounts) { update(form.copy(name = it)) }
                 }
                 if (form.kind in setOf(AllocationKind.ACCOUNT, AllocationKind.ENVELOPE,

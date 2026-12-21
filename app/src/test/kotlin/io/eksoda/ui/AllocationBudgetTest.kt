@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class AllocationBudgetTest {
     private val today = LocalDate.parse("2026-03-10")
@@ -71,6 +72,40 @@ class AllocationBudgetTest {
         assertNull(state.daily(today))
         assertNull(state.salaryAfterTargets(today))
         assertNull(state.copy(payroll = plan.copy(payday = today.toString())).daily(today))
+    }
+
+    @Test
+    fun allBillingDaysMatchCalendarAcrossLeapYear() {
+        for (billingDay in 1..31) {
+            val first = LocalDate.of(2028, 1, billingDay)
+            var row = subscription.copy(due = first.toString(), billingDay = billingDay)
+            for (offset in 0L..23L) {
+                val month = YearMonth.from(first).plusMonths(offset)
+                val due = month.atDay(minOf(billingDay, month.lengthOfMonth()))
+                assertEquals(due, LocalDate.parse(row.due))
+                val original = subscription.copy(due = first.toString(), billingDay = billingDay)
+                assertEquals((offset + 1) * original.amountMinor, dueThrough(original, due))
+                assertEquals(offset * original.amountMinor, dueThrough(original, due.minusDays(1)))
+                row = row.copy(due = nextBillingDate(row).toString())
+            }
+        }
+    }
+
+    @Test
+    fun removingMistakenExpenseOrReservationReleasesOnlyItsAmount() {
+        val expense = movement("A", -1_000, "EXPENSE")
+        val unrelated = movement("A", -2_000, "EXPENSE")
+        val envelope = EnvelopeRow("e", "Goal", "A", 3_000, 4_000)
+        val state = AllocationState(
+            listOf(account),
+            listOf(envelope),
+            emptyList(),
+            plan,
+            listOf(expense, unrelated),
+        )
+        assertEquals(94_000L, state.available(today))
+        assertEquals(95_000L, state.copy(movements = listOf(unrelated)).available(today))
+        assertEquals(97_000L, state.copy(envelopes = emptyList()).available(today))
     }
 
     private fun movement(
