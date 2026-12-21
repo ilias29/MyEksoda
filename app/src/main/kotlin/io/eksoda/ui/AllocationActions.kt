@@ -29,6 +29,7 @@ internal fun AppViewModel.allocationData(today: LocalDate) = flow {
             state.available(today)
             state.daily(today)
             state.salaryAfterTargets(today)
+            state.paydayProjection(today)
             Result.success(state)
         },
     )
@@ -90,6 +91,10 @@ internal suspend fun AppViewModel.finishObligation(row: ObligationRow) = withCon
 internal suspend fun AppViewModel.savePayrollBudget(row: PayrollBudgetRow) =
     withContext(ioDispatcher) {
         require(row.expectedMinor >= 0 && LocalDate.parse(row.payday) > LocalDate.now())
+        require(row.extraExpectedMinor >= 0 && row.possibleIncreaseMinor >= 0)
+        require(row.initialSavingsMinor == null || row.initialSavingsMinor >= 0)
+        require(row.dailyLimitMinor >= 0)
+        Math.addExact(Math.addExact(row.expectedMinor, row.extraExpectedMinor), row.possibleIncreaseMinor)
         database.get().allocationDao().savePayroll(row)
     }
 

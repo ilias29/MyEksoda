@@ -99,7 +99,7 @@ class BackupArchiveTest {
         db.execSQL(
             "INSERT INTO finance_obligation VALUES ('s', 'plan', 'A', 100, '2026-01-01', 1, 0, 1)",
         )
-        db.execSQL("INSERT INTO finance_payroll_budget VALUES ('current', '2026-02-01', 1000)")
+        db.execSQL("INSERT INTO finance_payroll_budget VALUES ('current', '2026-02-01', 1000, 300, 50, 200, 10)")
         val before = dump()
         val written = transaction { BackupArchive.write(db) }
         db.execSQL("DELETE FROM finance_budget_account")
@@ -136,6 +136,30 @@ class BackupArchiveTest {
         assertThat(BackupArchive.inspect(archive).schema).isEqualTo(8)
         db.execSQL("DELETE FROM finance_cash")
         db.execSQL("INSERT INTO finance_budget_account VALUES ('A', '2026-01-01', 1000)")
+        transaction { BackupArchive.restore(db, archive) }
+        assertThat(dump()).isEqualTo(before)
+    }
+
+    @Test
+    fun `schema 9 payroll backup restores with default conditions`() {
+        db.execSQL(
+            "INSERT INTO finance_payroll_budget (id, payday, expectedMinor) VALUES ('current', '2026-02-01', 1000)",
+        )
+        val before = dump()
+        val written = transaction { BackupArchive.write(db) }
+        val manifest = Json.parseToJsonElement(entry(written.bytes, "manifest.json")).jsonObject
+        val oldManifest = JsonObject(manifest + ("schema" to JsonPrimitive(9)))
+        val oldFiles = BackupArchive.TABLES.map { table ->
+            val name = "$table.ndjson"
+            val content = if (table == "finance_payroll_budget") {
+                """{"id":"current","payday":"2026-02-01","expectedMinor":1000}""" + "\n"
+            } else {
+                entry(written.bytes, name)
+            }
+            name to content
+        }
+        val archive = zip("manifest.json" to oldManifest.toString(), *oldFiles.toTypedArray())
+        db.execSQL("UPDATE finance_payroll_budget SET dailyLimitMinor = 99")
         transaction { BackupArchive.restore(db, archive) }
         assertThat(dump()).isEqualTo(before)
     }

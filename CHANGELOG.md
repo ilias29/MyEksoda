@@ -3,6 +3,13 @@
 What changed in each release of Eksoda. Earlier releases are described on the
 [Releases](https://github.com/tsaklidis/MyEksoda/releases) page.
 
+## 0.5.5
+
+- Separate base salary, expected additional income and a possible raise in payday forecasts.
+- Plan an initial savings contribution and optionally complete the remaining goal later.
+- Include current carryover, daily spending and dated obligations in the next-payday projection.
+- Keep planned income and savings out of actual balances; preserve existing plans with additive migration.
+
 ## 0.5.4
 
 - Add account opening balances, savings envelopes, dated installments and recurring account-specific obligations.

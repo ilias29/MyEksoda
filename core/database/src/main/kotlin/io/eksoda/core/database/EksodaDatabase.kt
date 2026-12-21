@@ -39,6 +39,8 @@ import io.eksoda.core.database.entity.TombstoneEntity
  * exported schemas in core/database/schemas, a manual one otherwise, and a test in
  * `MigrationTest`. There is no destructive fallback: a missing migration fails to open.
  */
+// A Room database exposes one accessor per DAO; these are not business methods.
+@Suppress("TooManyFunctions")
 @Database(
     entities = [
         HouseholdEntity::class,
@@ -72,7 +74,7 @@ import io.eksoda.core.database.entity.TombstoneEntity
         SyncPeerEntity::class,
         SyncEventEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
     autoMigrations = [
         // 5: the budget table and household.annual_income_minor.
@@ -84,6 +86,7 @@ import io.eksoda.core.database.entity.TombstoneEntity
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 abstract class EksodaDatabase : RoomDatabase() {

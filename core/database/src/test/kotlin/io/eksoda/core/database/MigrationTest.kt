@@ -172,6 +172,27 @@ class MigrationTest {
     }
 
     @Test
+    fun `9 to 10 keeps payroll and defaults new conditions`() {
+        helper.createDatabase(NAME, 9).use { db ->
+            db.execSQL("INSERT INTO finance_payroll_budget VALUES ('current', '2026-04-01', 12345)")
+            db.execSQL("INSERT INTO finance_budget_account VALUES ('A', '2026-01-01', 500)")
+            db.execSQL("INSERT INTO finance_envelope VALUES ('e', 'goal', 'A', 100, 500)")
+        }
+        helper.runMigrationsAndValidate(NAME, 10, true).use { db ->
+            db.query("SELECT * FROM finance_payroll_budget").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getLong(row.getColumnIndexOrThrow("expectedMinor"))).isEqualTo(12345L)
+                assertThat(row.getLong(row.getColumnIndexOrThrow("extraExpectedMinor"))).isEqualTo(0L)
+                assertThat(row.getLong(row.getColumnIndexOrThrow("possibleIncreaseMinor"))).isEqualTo(0L)
+                assertThat(row.isNull(row.getColumnIndexOrThrow("initialSavingsMinor"))).isTrue()
+                assertThat(row.getLong(row.getColumnIndexOrThrow("dailyLimitMinor"))).isEqualTo(0L)
+            }
+            assertThat(db.count("finance_budget_account")).isEqualTo(1)
+            assertThat(db.count("finance_envelope")).isEqualTo(1)
+        }
+    }
+
+    @Test
     fun `the first release upgrades to the current schema in one go`() {
         // 0.1.1 shipped schema 4: its users go through every migration at once.
         helper.createDatabase(NAME, 4).use { db ->
@@ -196,7 +217,7 @@ class MigrationTest {
             db.execSQL("INSERT INTO tombstone (entity, id, deleted_at) VALUES ('receipt', 'r0', 1)")
         }
 
-        helper.runMigrationsAndValidate(NAME, 9, true).use { db ->
+        helper.runMigrationsAndValidate(NAME, 10, true).use { db ->
             assertThat(db.count("household")).isEqualTo(1)
             assertThat(db.count("receipt")).isEqualTo(1)
             assertThat(db.count("receipt_item")).isEqualTo(1)

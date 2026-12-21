@@ -1,5 +1,6 @@
 package io.eksoda.core.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -37,4 +38,8 @@ data class PayrollBudgetRow(
     @PrimaryKey val id: String = "current",
     val payday: String,
     val expectedMinor: Long,
+    @ColumnInfo(defaultValue = "0") val extraExpectedMinor: Long = 0,
+    @ColumnInfo(defaultValue = "0") val possibleIncreaseMinor: Long = 0,
+    val initialSavingsMinor: Long? = null,
+    @ColumnInfo(defaultValue = "0") val dailyLimitMinor: Long = 0,
 )

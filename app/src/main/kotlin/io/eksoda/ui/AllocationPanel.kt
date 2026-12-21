@@ -54,6 +54,10 @@ private data class AllocationForm(
     val date: String = LocalDate.now().toString(),
     val existing: Boolean = false,
     val billingDay: Int? = null,
+    val extraIncome: String = "",
+    val possibleIncrease: String = "",
+    val firstSavings: String = "",
+    val dailyLimit: String = "",
 )
 
 private fun euros(minor: Long): String = BigDecimal.valueOf(minor, 2).toPlainString()
@@ -118,6 +122,12 @@ internal fun AllocationPanel(model: AppViewModel) {
                                 kind,
                                 amount = state.payroll?.let { euros(it.expectedMinor) }.orEmpty(),
                                 date = state.payroll?.payday ?: today.plusMonths(1).toString(),
+                                extraIncome = state.payroll?.let { euros(it.extraExpectedMinor) }.orEmpty(),
+                                possibleIncrease = state.payroll?.let {
+                                    euros(it.possibleIncreaseMinor)
+                                }.orEmpty(),
+                                firstSavings = state.payroll?.initialSavingsMinor?.let(::euros).orEmpty(),
+                                dailyLimit = state.payroll?.let { euros(it.dailyLimitMinor) }.orEmpty(),
                             )
                         } else {
                             AllocationForm(
@@ -204,9 +214,7 @@ private fun AllocationSummary(state: AllocationState, today: LocalDate) {
     state.payroll?.let {
         Text("Προβλεπόμενος μισθός: " + euros(it.expectedMinor) + " € · " + it.payday)
     }
-    state.salaryAfterTargets(today)?.let {
-        Text("Μισθός μετά τους στόχους και τις επόμενες υποχρεώσεις: " + euros(it) + " €")
-    }
+    state.paydayProjection(today)?.let { PaydayProjectionSummary(it) }
     Text("Μόνο λογαριασμοί με αρχικό υπόλοιπο. Οι παλιές λίστες πλάνων δεν προσμετρώνται εδώ.")
     state.balances(today).forEach { row ->
         Text(
@@ -406,6 +414,7 @@ private fun AllocationEditor(
                         update(form.copy(date = it, billingDay = null))
                     }, label = { Text("ΕΕΕΕ-ΜΜ-ΗΗ") })
                 }
+                if (form.kind == AllocationKind.PAYROLL) PayrollConditions(form, update)
                 if (form.kind == AllocationKind.ACCOUNT) {
                     Text(
                         "Ακριβές όνομα όπως στην τράπεζα ή cash για μετρητά. " +
@@ -477,7 +486,61 @@ private suspend fun AppViewModel.applyAllocation(form: AllocationForm) {
         )
 
         AllocationKind.PAYROLL -> savePayrollBudget(
-            PayrollBudgetRow(payday = form.date, expectedMinor = amount),
+            PayrollBudgetRow(
+                payday = form.date,
+                expectedMinor = amount,
+                extraExpectedMinor = minorOrZero(form.extraIncome),
+                possibleIncreaseMinor = minorOrZero(form.possibleIncrease),
+                initialSavingsMinor = form.firstSavings.takeIf { it.isNotBlank() }?.let(::minor),
+                dailyLimitMinor = minorOrZero(form.dailyLimit),
+            ),
         )
     }
+}
+
+private fun minorOrZero(value: String): Long = if (value.isBlank()) 0L else minor(value)
+
+@Composable
+private fun PayrollConditions(form: AllocationForm, update: (AllocationForm) -> Unit) {
+    Text("Το παραπάνω ποσό είναι ο βασικός καθαρός μισθός. Τα υπόλοιπα είναι προβλέψεις.")
+    OutlinedTextField(
+        form.extraIncome,
+        { update(form.copy(extraIncome = it)) },
+        label = { Text("Επιπλέον αναμενόμενα καθαρά έσοδα €") },
+        singleLine = true,
+    )
+    OutlinedTextField(
+        form.possibleIncrease,
+        { update(form.copy(possibleIncrease = it)) },
+        label = { Text("Πιθανή πρόσθετη αύξηση €") },
+        singleLine = true,
+    )
+    OutlinedTextField(
+        form.firstSavings,
+        { update(form.copy(firstSavings = it)) },
+        label = { Text("Αρχική αποταμίευση €") },
+        singleLine = true,
+    )
+    Text("Κενό: όλο το υπόλοιπο στόχου. 0: μόνο στο τέλος, αν περισσέψουν.")
+    OutlinedTextField(
+        form.dailyLimit,
+        { update(form.copy(dailyLimit = it)) },
+        label = { Text("Προβλεπόμενα καθημερινά έξοδα €") },
+        singleLine = true,
+    )
+}
+
+@Composable
+private fun PaydayProjectionSummary(projection: PaydayProjection) {
+    Text("Πρόβλεψη μέχρι " + projection.nextPayday, style = MaterialTheme.typography.titleMedium)
+    Text("Υπόλοιπο πριν τον μισθό: " + euros(projection.carryover) + " €")
+    Text("Αρχική αποταμίευση: " + euros(projection.firstSavings) + " €")
+    Text("Επόμενες υποχρεώσεις: " + euros(projection.nextObligations) + " €")
+    Text("Καθημερινά έξοδα: " + euros(projection.nextDailyCosts) + " €")
+    Text("Μόνο βασικός μισθός: " + euros(projection.baseRemainder) + " €")
+    Text("Με πρόσθετα αναμενόμενα έσοδα: " + euros(projection.expectedRemainder) + " €")
+    Text("Με πιθανή αύξηση: " + euros(projection.optimisticRemainder) + " €")
+    Text("Υπόλοιπο στόχου για αργότερα: " + euros(projection.remainingGoal) + " €")
+    Text("Αν συμπληρωθεί ο στόχος: " + euros(projection.afterGoal) + " €")
+    Text("Εκτίμηση, όχι διαθέσιμα χρήματα. Δεν περιλαμβάνει μη καταχωρισμένα έξοδα.")
 }
