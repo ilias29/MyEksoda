@@ -94,6 +94,7 @@ private fun MainNavHost(viewModel: AppViewModel, launch: AppLaunch?, onLaunchHan
                             onMerchantsClick = { navController.navigate(MerchantsDestination) },
                             onSettingsClick = { navController.navigate(SettingsDestination) },
                             onFinanceClick = { navController.navigate(CashDestination) },
+                            financeSummary = { DailyFinancePanel(viewModel) },
                             onBudgetsClick = { navController.navigate(BudgetsDestination) },
                             onCategoryClick = { categoryId, period ->
                                 navController.navigate(

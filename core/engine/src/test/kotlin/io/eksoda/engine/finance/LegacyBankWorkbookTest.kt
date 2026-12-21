@@ -42,6 +42,7 @@ class LegacyBankWorkbookTest {
         val mapping = CsvMapping(0, 1, 2, 3)
         val rows = LegacyBankWorkbook.rows(bytes, 0, 2, ',', mapping.datePattern)
         val movement = BankCsv.previewRows(rows, "test", mapping).movements.single()
+        assertEquals(movement, BankStatement.preview(bytes, "test").movements.single())
         assertEquals(-51025L, movement.amountMinor)
         assertEquals("0001", movement.sourceId)
         assertEquals(LocalDate.of(2026, 11, 25), movement.date)

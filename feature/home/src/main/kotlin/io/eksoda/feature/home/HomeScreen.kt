@@ -24,10 +24,12 @@ import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -91,6 +93,8 @@ fun HomeRoute(
     onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     onFinanceClick: (() -> Unit)? = null,
+    onScanClick: (() -> Unit)? = null,
+    financeSummary: @Composable () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The screen has no Scaffold, so it sets the text color itself.
@@ -106,6 +110,8 @@ fun HomeRoute(
             onSettingsClick = onSettingsClick,
             onRetry = viewModel::retry,
             onFinanceClick = onFinanceClick,
+            onScanClick = onScanClick,
+            financeSummary = financeSummary,
         )
     }
 }
@@ -123,6 +129,8 @@ fun HomeScreen(
     onSettingsClick: () -> Unit,
     onRetry: () -> Unit,
     onFinanceClick: (() -> Unit)? = null,
+    onScanClick: (() -> Unit)? = null,
+    financeSummary: @Composable () -> Unit = {},
 ) {
     val today = state.today
     Column(
@@ -139,18 +147,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (onFinanceClick != null) {
-                SectionCard(modifier = Modifier.clickable(onClick = onFinanceClick)) {
-                    Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text("Τα οικονομικά μου", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "Κινήσεις, προϋπολογισμός, αφορολόγητο, Lightyear και καθαρή περιουσία",
-                        )
-                        TextButton(onClick = onFinanceClick) { Text("Άνοιγμα οικονομικών") }
-                    }
-                }
+                FinanceCard(onFinanceClick, onScanClick, financeSummary)
             }
             if (state.loading || today == null) return@Column
             val pace = state.pace
@@ -189,6 +186,31 @@ fun HomeScreen(
                     TextButton(onClick = onRetry) { Text(stringResource(R.string.home_retry)) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FinanceCard(
+    onFinanceClick: () -> Unit,
+    onScanClick: (() -> Unit)?,
+    financeSummary: @Composable () -> Unit,
+) {
+    SectionCard {
+        Column(
+            Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onFinanceClick) { Text(stringResource(R.string.home_expense)) }
+                if (onScanClick != null) {
+                    OutlinedButton(onClick = onScanClick) {
+                        Text(stringResource(R.string.home_scan_receipt))
+                    }
+                }
+            }
+            financeSummary()
+            TextButton(onClick = onFinanceClick) { Text(stringResource(R.string.home_finance)) }
         }
     }
 }

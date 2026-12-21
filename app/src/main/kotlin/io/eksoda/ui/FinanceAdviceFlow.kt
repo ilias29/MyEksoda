@@ -77,7 +77,7 @@ private fun buildFinanceAdvice(
     )
 }
 
-private fun List<MonthlyMovementRow>.toLedgerEntries() = map { row ->
+internal fun List<MonthlyMovementRow>.toLedgerEntries() = map { row ->
     LedgerEntry(
         FinanceSource.valueOf(row.source),
         BankMovement(
@@ -91,7 +91,7 @@ private fun List<MonthlyMovementRow>.toLedgerEntries() = map { row ->
     )
 }
 
-private fun io.eksoda.core.database.entity.MonthlyPlanRow.toMonthlyPlan() =
+internal fun io.eksoda.core.database.entity.MonthlyPlanRow.toMonthlyPlan() =
     MonthlyPlan(spendingLimitMinor, expectedIncomeMinor, savingsGoalMinor)
 
 private fun List<NetWorthRow>.toNetWorthSnapshots() = map {

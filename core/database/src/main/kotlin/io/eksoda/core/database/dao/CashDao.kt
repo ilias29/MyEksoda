@@ -354,6 +354,50 @@ interface CashDao {
     @Query("SELECT * FROM finance_bank WHERE account = :account AND reference = :reference")
     suspend fun findBank(account: String, reference: String): BankRow?
 
+    @Query("DELETE FROM finance_bank WHERE account = :account AND reference = :reference")
+    suspend fun deleteBankRow(account: String, reference: String): Int
+
+    @Query("SELECT * FROM finance_bank WHERE reference = :reference")
+    suspend fun transferLegs(reference: String): List<BankRow>
+
+    @Query("SELECT * FROM finance_cash WHERE id = :id")
+    suspend fun findCash(id: String): CashRow?
+
+    @Query("DELETE FROM finance_cash WHERE id = :id")
+    suspend fun deleteCashRow(id: String): Int
+
+    @Transaction
+    suspend fun deleteCash(row: CashRow) {
+        check(findCash(row.id) == row)
+        check(deleteCashRow(row.id) == 1)
+        invalidatePaydayBalance()
+    }
+
+    /** Delete only the reviewed rows. Foreign keys remove their links and tax reviews. */
+    @Transaction
+    suspend fun deleteBankRows(rows: List<BankRow>): Int {
+        for (row in rows) {
+            check(findBank(row.account, row.reference) == row) { "Bank movement changed" }
+        }
+        val expanded = rows.flatMap { row ->
+            if (row.reference.startsWith("allocation-transfer:")) {
+                val pair = transferLegs(row.reference)
+                check(pair.size == 2 && pair.all { it.kind == "TRANSFER" && it.day == row.day })
+                check(Math.addExact(pair[0].amount, pair[1].amount) == 0L)
+                pair
+            } else {
+                listOf(row)
+            }
+        }.distinct()
+        var deleted = 0
+        for (row in expanded) {
+            check(deleteBankRow(row.account, row.reference) == 1)
+            deleted++
+        }
+        invalidatePaydayBalance()
+        return deleted
+    }
+
     @Query("SELECT * FROM finance_bank WHERE account = :account ORDER BY day DESC, reference")
     fun bankHistory(account: String): Flow<List<BankRow>>
 
@@ -363,6 +407,7 @@ interface CashDao {
     @Query(
         """UPDATE finance_bank SET kind = :kind, category = :category
            WHERE account = :account AND reference = :reference
+             AND reference NOT LIKE 'allocation-transfer:%'
              AND kind || ':' || category = :previousClassification
              AND ((:kind = 'EXPENSE' AND :category NOT IN ('RENT', 'LOAN_PAYMENT'))
                OR NOT EXISTS (SELECT 1 FROM finance_receipt_bank l
@@ -379,12 +424,22 @@ interface CashDao {
     @Insert
     suspend fun insertBank(row: BankRow)
 
+    @Query(
+        """SELECT COUNT(*) FROM finance_bank WHERE account = :account AND day = :day
+           AND amount = :amount AND reference LIKE 'allocation-transfer:%'""",
+    )
+    suspend fun manualTransferMatches(account: String, day: String, amount: Long): Int
+
     @Transaction
     suspend fun importBank(rows: List<BankRow>): Int {
         var inserted = 0
         for (row in rows) {
             val existing = findBank(row.account, row.reference)
             if (existing == null) {
+                require(!row.reference.startsWith("allocation-transfer:"))
+                require(manualTransferMatches(row.account, row.day, row.amount) == 0) {
+                    "Possible duplicate manual transfer; review and remove the manual pair before import"
+                }
                 insertBank(row)
                 inserted++
             } else {
@@ -394,6 +449,7 @@ interface CashDao {
                 ) { "Conflicting bank reference" }
             }
         }
+        if (inserted > 0) invalidatePaydayBalance()
         return inserted
     }
 }

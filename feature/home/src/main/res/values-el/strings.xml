@@ -5,7 +5,10 @@
     <string name="home_greeting_evening">Καλησπέρα</string>
     <string name="home_settings">Ρυθμίσεις</string>
 
-    <string name="home_spent_so_far">Δαπάνες %1$s μέχρι σήμερα</string>
+    <string name="home_expense">Νέο έξοδο</string>
+    <string name="home_scan_receipt">Σάρωση απόδειξης</string>
+    <string name="home_finance">Τα οικονομικά μου</string>
+    <string name="home_spent_so_far">Δαπάνες από αποδείξεις · %1$s</string>
     <string name="home_change_less">%1$s λιγότερα</string>
     <string name="home_change_more">%1$s περισσότερα</string>
     <string name="home_change_same">Ίδια ποσά</string>

@@ -33,19 +33,19 @@ class QrImageDecoder @Inject constructor(
         )
     }
 
-    /** The text of the first QR code in the photo, or null. */
+    /** Prefer one recognizable receipt QR code over unrelated codes. */
     suspend fun decode(uri: Uri): String? {
         val bitmap = withContext(ioDispatcher) { load(uri) } ?: return null
         return withContext(defaultDispatcher) {
             try {
-                reader.read(bitmap).firstNotNullOfOrNull { it.text }
+                receiptCode(reader.read(bitmap).mapNotNull { it.text })
             } finally {
                 bitmap.recycle()
             }
         }
     }
 
-    /** OCR fallback after QR decoding; the image stays on the device. */
+    /** Read the printed text independently of QR decoding. The image stays on the device. */
     suspend fun readText(uri: Uri): String? = withContext(ioDispatcher) {
         ReceiptOcr.read(context, uri)
     }

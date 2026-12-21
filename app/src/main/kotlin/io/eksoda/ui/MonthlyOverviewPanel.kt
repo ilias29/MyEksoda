@@ -100,5 +100,5 @@ internal fun MonthlyOverviewPanel(model: AppViewModel) {
     }
 }
 
-private fun euro(minor: Long): String =
+internal fun euro(minor: Long): String =
     BigDecimal.valueOf(minor, 2).toPlainString().replace('.', ',') + " €"

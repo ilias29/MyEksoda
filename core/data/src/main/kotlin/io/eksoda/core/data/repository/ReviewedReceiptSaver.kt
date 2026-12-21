@@ -29,7 +29,7 @@ import javax.inject.Inject
 
 private const val MAX_NAME_LENGTH = 200
 private const val MAX_DOCUMENT_NUMBER_LENGTH = 80
-private const val MAX_RECEIPT_TEXT_LENGTH = 50_000
+internal const val MAX_RECEIPT_TEXT_LENGTH = 50_000
 private const val MAX_QUANTITY_SCALE = 4
 private const val VAT_CHECK_MODULUS = 11
 private const val DECIMAL_RADIX = 10
@@ -59,6 +59,36 @@ class ReviewedReceiptSaver @Inject constructor(
     private val householdZone: HouseholdZone,
     private val clock: Clock,
 ) {
+    suspend fun saveCombined(
+        summary: QrSummary,
+        text: String,
+        confirmedDistinct: Boolean,
+    ): ReviewedReceiptResult {
+        val zone = householdZone.current()
+        val combined = summary.withPhoto(text)
+        val key = requireNotNull(combined.identity.sourceKey)
+        return coordinator.write {
+            val existing = receipts.findExisting(null, "GR", summary.vat, null, key)
+            if (existing != null) {
+                val added = persister.addReviewedItems(existing, summary.receipt, combined)
+                return@write ReviewedReceiptResult.Saved(existing.id, !added)
+            }
+            val possible = receipts.possibleReviewedDuplicate(
+                summary.vat,
+                combined.document.issuedAt.atZoneSameInstant(zone).toLocalDate().toString(),
+                summary.total,
+            )
+            if (possible && !confirmedDistinct) {
+                return@write ReviewedReceiptResult.PossibleDuplicate
+            }
+            val saved = persister.persist(combined, validate(combined), zone)
+            ReviewedReceiptResult.Saved(
+                saved.receiptId,
+                saved.outcome == Persister.OUTCOME_DUPLICATE,
+            )
+        }
+    }
+
     suspend fun save(input: ReviewedReceiptInput): ReviewedReceiptResult {
         val zone = householdZone.current()
         require(!input.date.isAfter(LocalDate.now(clock.withZone(zone))))
@@ -170,7 +200,7 @@ internal fun reviewedCanonical(input: ReviewedReceiptInput, zone: ZoneId): Canon
     )
 }
 
-private fun reviewedLines(parsed: ReceiptTextPreview): List<Line> = parsed.items.mapIndexed {
+internal fun reviewedLines(parsed: ReceiptTextPreview): List<Line> = parsed.items.mapIndexed {
         index,
         item,
     ->

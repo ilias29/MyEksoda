@@ -31,6 +31,7 @@ import io.eksoda.engine.products.merchantCategorySlug
 import io.eksoda.engine.text.fingerprint
 import io.eksoda.engine.text.normalizeText
 import io.eksoda.engine.validation.ValidationIssue
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -82,6 +83,33 @@ class Persister @Inject constructor(
         val ref = MerchantRef(merchant.id, merchant.defaultCategoryId)
         receipts.insertItems(canonical.lines.map { line -> item(receipt.id, ref, line) })
         return Persisted(receipt.id, OUTCOME_CREATED, merchant.displayName, grossMinor)
+    }
+
+    /** Same transaction as persist. Preserve notes, links, warnings and all official amounts. */
+    internal suspend fun addReviewedItems(
+        existing: ReceiptEntity,
+        summary: CanonicalReceipt,
+        combined: CanonicalReceipt,
+    ): Boolean {
+        check(existing.providerCode == summary.providerCode && existing.status == "active")
+        check(existing.issuerVat == summary.issuer.vatNumber && existing.currency == "EUR")
+        check(existing.issuedAt == summary.document.issuedAt.toInstant().toEpochMilli())
+        check(existing.grossTotalMinor == Fixed.toLong(summary.totals.gross, Fixed.MINOR))
+        check(existing.sourceKey == summary.identity.sourceKey)
+        if (receipts.hasItems(existing.id)) return false
+        check(Json.parseToJsonElement(existing.sourceData) == sourceData(summary))
+        val merchant = checkNotNull(merchants.find(existing.issuerCountry, existing.issuerVat))
+        check(merchant.id == existing.merchantId)
+        val ref = MerchantRef(merchant.id, merchant.defaultCategoryId)
+        val updated = receipts.addPhotoCoverage(
+            existing.id,
+            combined.parserVersion,
+            sourceData(combined).toString(),
+            clock.millis(),
+        )
+        check(updated == 1)
+        receipts.insertItems(combined.lines.map { line -> item(existing.id, ref, line) })
+        return true
     }
 
     /** Inserts the receipt; false when the unique keys (the final guard) find a copy. */

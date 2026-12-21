@@ -3,6 +3,47 @@
 What changed in each release of Eksoda. Earlier releases are described on the
 [Releases](https://github.com/tsaklidis/MyEksoda/releases) page.
 
+## 0.5.5
+
+- Separate base salary, expected additional income and a possible raise in payday forecasts.
+- Plan an initial savings contribution and optionally complete the remaining goal later.
+- Include current carryover, daily spending and dated obligations in the next-payday projection.
+- Keep planned income and savings out of actual balances; preserve existing plans with additive migration.
+
+## 0.5.4
+
+- Add account opening balances, savings envelopes, dated installments and recurring account-specific obligations.
+- Add a payday allocation preview and spendable balance calculated from the existing cash/bank ledger.
+- Record paired internal transfers atomically without counting them as income or expenses.
+- Delete mistaken cash movements; paired internal transfers delete both legs together.
+- Edit or remove account plans, savings envelopes and obligations without removing underlying history.
+- Extend encrypted backup and additive Room migration to include allocation data.
+
+## 0.5.3
+
+- Delete individual imported bank movements or the reviewed movements of one account.
+- Linked receipts remain saved. Bank links and tax reviews for deleted movements are removed.
+
+## 0.5.2 - Piraeus PDF and receipt photos
+
+Choose a digital Piraeus EUR statement in the bank importer. Check the preview and duplicate
+count before saving. Scans, password-protected PDFs and other layouts are not supported.
+
+Photograph a whole receipt or choose a saved image, even if it includes a QR code. You can
+still scan just the QR. For supported AADE cash-register summaries, choose QR + photo to
+review the printed items against the official total. The photo stays on the device. Existing
+summaries can receive reviewed items without a second receipt or a change to the amount.
+
+## 0.5.1 - Daily spending and simpler bank imports
+
+Home now opens a new expense or the receipt scanner directly. Amount and description come
+first. See today's recorded spending, refunds, remaining monthly limit and a separate estimate.
+A balance appears only if you confirmed it today. Receipt analytics stay separate.
+
+CSV, pasted CSV, XLS and XLSX can now use recognized Greek or English column names. You can
+still set columns and formats manually. Review new rows and duplicates before saving.
+Unknown layouts need manual mapping. No live bank access or database migration.
+
 ## 0.4.1 - Receipt photo details
 
 The receipt photo review now suggests the merchant, valid Greek VAT number, date, receipt number,

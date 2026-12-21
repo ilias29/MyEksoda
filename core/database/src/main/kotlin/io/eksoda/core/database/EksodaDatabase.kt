@@ -3,6 +3,7 @@ package io.eksoda.core.database
 import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import io.eksoda.core.database.dao.AllocationDao
 import io.eksoda.core.database.dao.AnalyticsDao
 import io.eksoda.core.database.dao.BudgetDao
 import io.eksoda.core.database.dao.CashDao
@@ -38,6 +39,8 @@ import io.eksoda.core.database.entity.TombstoneEntity
  * exported schemas in core/database/schemas, a manual one otherwise, and a test in
  * `MigrationTest`. There is no destructive fallback: a missing migration fails to open.
  */
+// A Room database exposes one accessor per DAO; these are not business methods.
+@Suppress("TooManyFunctions")
 @Database(
     entities = [
         HouseholdEntity::class,
@@ -64,10 +67,14 @@ import io.eksoda.core.database.entity.TombstoneEntity
         io.eksoda.core.database.entity.MonthlyPlanRow::class,
         io.eksoda.core.database.entity.SubscriptionRow::class,
         io.eksoda.core.database.entity.BankRow::class,
+        io.eksoda.core.database.entity.BudgetAccountRow::class,
+        io.eksoda.core.database.entity.EnvelopeRow::class,
+        io.eksoda.core.database.entity.ObligationRow::class,
+        io.eksoda.core.database.entity.PayrollBudgetRow::class,
         SyncPeerEntity::class,
         SyncEventEntity::class,
     ],
-    version = 8,
+    version = 10,
     exportSchema = true,
     autoMigrations = [
         // 5: the budget table and household.annual_income_minor.
@@ -78,6 +85,8 @@ import io.eksoda.core.database.entity.TombstoneEntity
         // and tombstone.replaced_by.
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 abstract class EksodaDatabase : RoomDatabase() {
@@ -96,6 +105,8 @@ abstract class EksodaDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
 
     abstract fun analyticsDao(): AnalyticsDao
+
+    abstract fun allocationDao(): AllocationDao
 
     abstract fun cashDao(): CashDao
 

@@ -10,8 +10,8 @@
     <string name="scan_done">Done</string>
     <string name="scan_done_count">Done (%1$d)</string>
     <string name="scan_cancel">Cancel</string>
-    <string name="scan_camera_rationale">Eksoda uses the camera only to read the QR codes on receipts. Nothing is recorded or sent.</string>
-    <string name="scan_camera_denied">You can also paste a receipt link or import a photo of the QR code.</string>
+    <string name="scan_camera_rationale">Use the camera to scan QR codes and photograph receipts. Photos are processed locally and never uploaded.</string>
+    <string name="scan_camera_denied">You can also select a receipt photo or paste a receipt link.</string>
     <string name="scan_camera_allow">Allow the camera</string>
 
     <string name="feedback_importing">✓ Saved: receipt %1$d. Importing…</string>
@@ -19,7 +19,7 @@
     <string name="feedback_already_imported">Already imported</string>
     <string name="feedback_already_pending">Already saved. It\'s being imported.</string>
     <string name="feedback_not_a_receipt">That QR code isn\'t a receipt.</string>
-    <string name="feedback_no_code_in_photo">No QR code found in that photo.</string>
+    <string name="feedback_no_code_in_photo">No readable text or QR found. Try a clearer photo.</string>
     <string name="feedback_failed">The receipt couldn\'t be saved. Try again.</string>
     <string name="feedback_view">View</string>
 
@@ -48,7 +48,7 @@
     <string name="imports_retry_failed">The import couldn\'t be restarted.</string>
     <string name="imports_empty_hint">Receipts you scan, paste or share show up here while they import.</string>
     <string name="scan_camera_settings">Open settings</string>
-    <string name="scan_capture">Photograph receipt (QR)</string>
+    <string name="scan_capture">Photograph receipt</string>
     <string name="scan_capture_failed">Camera could not open. Try a gallery photo.</string>
     <string name="scan_ocr_title">Recognized receipt text</string>
     <string name="scan_ocr_review">Check the text. This preview is not saved and does not create an expense.</string>
@@ -60,4 +60,18 @@
     <string name="scan_ocr_reconciles">Amounts agree. Check all lines manually.</string>
     <string name="scan_ocr_mismatch">Incomplete or inconsistent amounts. Correct the text.</string>
     <string name="scan_ocr_warnings">Lines or values needing review: %1$d</string>
+    <string name="photo_hint">Include the whole receipt, products, total and QR in one photo.</string>
+    <string name="full_receipt">Full receipt</string>
+    <string name="from_gallery">Choose from gallery</string>
+    <string name="qr_scan">Scan QR</string>
+    <string name="choose_receipt">How do you want to import this receipt?</string>
+    <string name="combine_photo">QR + photo</string>
+    <string name="only_photo">Photo only</string>
+    <string name="only_qr">QR only</string>
+    <string name="summary_hint">Get the receipt summary from AADE and read items locally from the photo. If this QR was already imported, add items to that receipt.</string>
+    <string name="summary_failed">Could not verify the QR. Check your connection or choose photo only.</string>
+    <string name="summary_mismatch">Check the VAT number, date, tax, items and total against the printed receipt.</string>
+    <string name="confirm_same">I checked that this is the same receipt and all items and amounts agree.</string>
+    <string name="confirm_distinct">Similar receipt found. I confirm this is a different purchase.</string>
+    <string name="confirm_items">Save items</string>
 </resources>

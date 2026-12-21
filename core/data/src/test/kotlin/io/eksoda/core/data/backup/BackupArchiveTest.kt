@@ -15,6 +15,10 @@ import assertk.assertions.prop
 import io.eksoda.core.data.repository.BackupError
 import io.eksoda.core.data.repository.BackupException
 import io.eksoda.core.database.EksodaDatabase
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +29,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+// Keep the archive round-trip regression cases together with their shared Room fixture.
+@Suppress("TooManyFunctions")
 @RunWith(AndroidJUnit4::class)
 class BackupArchiveTest {
     private lateinit var database: EksodaDatabase
@@ -85,6 +91,80 @@ class BackupArchiveTest {
             "INSERT INTO category VALUES ('c-new', 'new', 'New', 0, 5, 5)",
         )
         transaction { BackupArchive.restore(db, written.bytes) }
+        assertThat(dump()).isEqualTo(before)
+    }
+
+    @Test
+    fun `allocation data survives encrypted archive payload restore`() {
+        db.execSQL("INSERT INTO finance_budget_account VALUES ('A', '2026-01-01', 1000)")
+        db.execSQL("INSERT INTO finance_envelope VALUES ('e', 'goal', 'A', 100, 500)")
+        db.execSQL(
+            "INSERT INTO finance_obligation VALUES ('s', 'plan', 'A', 100, '2026-01-01', 1, 0, 1)",
+        )
+        db.execSQL(
+            "INSERT INTO finance_payroll_budget VALUES ('current', '2026-02-01', 1000, 300, 50, 200, 10)",
+        )
+        val before = dump()
+        val written = transaction { BackupArchive.write(db) }
+        db.execSQL("DELETE FROM finance_budget_account")
+        db.execSQL("DELETE FROM finance_envelope")
+        db.execSQL("DELETE FROM finance_obligation")
+        db.execSQL("DELETE FROM finance_payroll_budget")
+        transaction { BackupArchive.restore(db, written.bytes) }
+        assertThat(dump()).isEqualTo(before)
+    }
+
+    @Test
+    fun `schema 8 archive without planning tables restores previous history`() {
+        val added = setOf(
+            "finance_budget_account",
+            "finance_envelope",
+            "finance_obligation",
+            "finance_payroll_budget",
+        )
+        db.execSQL(
+            "INSERT INTO finance_cash VALUES ('old', '2026-01-01', 'test', -100, 'UNCLASSIFIED')",
+        )
+        val before = dump()
+        val written = transaction { BackupArchive.write(db) }
+        val manifest = Json.parseToJsonElement(entry(written.bytes, "manifest.json")).jsonObject
+        val oldCounts = manifest.getValue("counts").jsonObject.filterKeys { it !in added }
+        val oldManifest = JsonObject(
+            manifest + mapOf("schema" to JsonPrimitive(8), "counts" to JsonObject(oldCounts)),
+        )
+        val oldFiles = BackupArchive.TABLES.filterNot { it in added }.map { table ->
+            val name = "$table.ndjson"
+            name to entry(written.bytes, name)
+        }
+        val archive = zip("manifest.json" to oldManifest.toString(), *oldFiles.toTypedArray())
+        assertThat(BackupArchive.inspect(archive).schema).isEqualTo(8)
+        db.execSQL("DELETE FROM finance_cash")
+        db.execSQL("INSERT INTO finance_budget_account VALUES ('A', '2026-01-01', 1000)")
+        transaction { BackupArchive.restore(db, archive) }
+        assertThat(dump()).isEqualTo(before)
+    }
+
+    @Test
+    fun `schema 9 payroll backup restores with default conditions`() {
+        db.execSQL(
+            "INSERT INTO finance_payroll_budget (id, payday, expectedMinor) VALUES ('current', '2026-02-01', 1000)",
+        )
+        val before = dump()
+        val written = transaction { BackupArchive.write(db) }
+        val manifest = Json.parseToJsonElement(entry(written.bytes, "manifest.json")).jsonObject
+        val oldManifest = JsonObject(manifest + ("schema" to JsonPrimitive(9)))
+        val oldFiles = BackupArchive.TABLES.map { table ->
+            val name = "$table.ndjson"
+            val content = if (table == "finance_payroll_budget") {
+                """{"id":"current","payday":"2026-02-01","expectedMinor":1000}""" + "\n"
+            } else {
+                entry(written.bytes, name)
+            }
+            name to content
+        }
+        val archive = zip("manifest.json" to oldManifest.toString(), *oldFiles.toTypedArray())
+        db.execSQL("UPDATE finance_payroll_budget SET dailyLimitMinor = 99")
+        transaction { BackupArchive.restore(db, archive) }
         assertThat(dump()).isEqualTo(before)
     }
 

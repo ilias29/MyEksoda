@@ -114,6 +114,9 @@ suspend fun AppViewModel.classify(row: BankRow, kind: MovementKind, category: Sp
     }
 }
 
+suspend fun AppViewModel.deleteBank(rows: List<BankRow>): Int =
+    kotlinx.coroutines.withContext(ioDispatcher) { database.get().cashDao().deleteBankRows(rows) }
+
 suspend fun AppViewModel.saveBank(rows: List<BankRow>): Int =
     kotlinx.coroutines.withContext(ioDispatcher) { database.get().cashDao().importBank(rows) }
 
