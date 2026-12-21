@@ -92,7 +92,9 @@ class BackupArchiveTest {
     fun `allocation data survives encrypted archive payload restore`() {
         db.execSQL("INSERT INTO finance_budget_account VALUES ('A', '2026-01-01', 1000)")
         db.execSQL("INSERT INTO finance_envelope VALUES ('e', 'goal', 'A', 100, 500)")
-        db.execSQL("INSERT INTO finance_obligation VALUES ('s', 'plan', 'A', 100, '2026-01-01', 1, 0, 1)")
+        db.execSQL(
+            "INSERT INTO finance_obligation VALUES ('s', 'plan', 'A', 100, '2026-01-01', 1, 0, 1)",
+        )
         db.execSQL("INSERT INTO finance_payroll_budget VALUES ('current', '2026-02-01', 1000)")
         val before = dump()
         val written = transaction { BackupArchive.write(db) }

@@ -140,8 +140,12 @@ class MigrationTest {
     @Test
     fun `8 to 9 keeps existing finance movements and adds planning tables`() {
         helper.createDatabase(NAME, 8).use { db ->
-            db.execSQL("INSERT INTO finance_cash VALUES ('c', '2026-01-01', 'test', -100, 'UNCLASSIFIED')")
-            db.execSQL("INSERT INTO finance_bank VALUES ('A', 'r', '2026-01-01', 'test', -100, 'EXPENSE', 'UNCLASSIFIED')")
+            db.execSQL(
+                "INSERT INTO finance_cash VALUES ('c', '2026-01-01', 'test', -100, 'UNCLASSIFIED')",
+            )
+            db.execSQL(
+                "INSERT INTO finance_bank VALUES ('A', 'r', '2026-01-01', 'test', -100, 'EXPENSE', 'UNCLASSIFIED')",
+            )
             db.execSQL("INSERT INTO finance_subscription VALUES ('s', 'test', 100)")
         }
         helper.runMigrationsAndValidate(NAME, 9, true).use { db ->

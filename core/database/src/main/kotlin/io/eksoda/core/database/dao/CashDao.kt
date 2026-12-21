@@ -382,7 +382,7 @@ interface CashDao {
         val expanded = rows.flatMap { row ->
             if (row.reference.startsWith("allocation-transfer:")) {
                 val pair = transferLegs(row.reference)
-                check(pair.size == 2 && pair.all { it.kind == "TRANSFER" })
+                check(pair.size == 2 && pair.all { it.kind == "TRANSFER" && it.day == row.day })
                 check(Math.addExact(pair[0].amount, pair[1].amount) == 0L)
                 pair
             } else {

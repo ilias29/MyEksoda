@@ -1,5 +1,6 @@
 package io.eksoda.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +66,7 @@ internal fun AllocationPanel(model: AppViewModel) {
     val stream = remember(model, today) { model.allocationData(today) }
     val result by stream.collectAsStateWithLifecycle(initialValue = null)
     val state = result?.getOrNull()
+    val bankAccounts by model.bankAccounts.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var form by remember { mutableStateOf<AllocationForm?>(null) }
     var confirmation by remember { mutableStateOf<Pair<String, suspend () -> Unit>?>(null) }
@@ -112,6 +114,12 @@ internal fun AllocationPanel(model: AppViewModel) {
                     },
                 ) { Text(if (kind == AllocationKind.PAYROLL) "Ορισμός μισθοδοσίας" else "+ " + kind.label) }
             }
+            if (state.payroll != null) {
+                TextButton(enabled = !busy, onClick = {
+                    confirmation = "Διαγραφή πλάνου μισθοδοσίας; Δεν διαγράφονται έσοδα." to
+                        { model.removePayrollBudget() }
+                }) { Text("Διαγραφή πλάνου μισθοδοσίας") }
+            }
             AccountAllocationRows(state, !busy, { form = it }) { name ->
                 confirmation = "Αφαίρεση λογαριασμού από το πλάνο; Οι κινήσεις του διατηρούνται." to
                     { model.removeBudgetAccount(name) }
@@ -131,6 +139,9 @@ internal fun AllocationPanel(model: AppViewModel) {
                 AllocationEditor(
                     current,
                     state.accounts.map { it.name },
+                    (bankAccounts + "cash").distinct().filter { candidate ->
+                        state.accounts.none { it.name == candidate }
+                    },
                     busy,
                     message,
                     { form = it },
@@ -185,7 +196,7 @@ private fun AccountAllocationRows(
     remove: (String) -> Unit,
 ) {
     state.accounts.forEach { row ->
-        Row {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(enabled = enabled, onClick = {
                 edit(
                     AllocationForm(
@@ -211,7 +222,7 @@ private fun EnvelopeAllocationRows(
 ) {
     state.envelopes.forEach { row ->
         Text(row.name + " · " + row.account + " · " + euros(row.reservedMinor) + " / " + euros(row.targetMinor) + " €")
-        Row {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(enabled = enabled, onClick = {
                 edit(
                     AllocationForm(
@@ -236,7 +247,7 @@ private fun ObligationAllocationRows(
     state.obligations.forEach { row ->
         Text(row.name + " · " + row.account + " · " + euros(row.amountMinor) + " € · " + row.due +
             if (row.paid) " · Πληρώθηκε" else if (row.monthly) " · Μηνιαία" else "")
-        Row {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(enabled = enabled, onClick = {
                 edit(
                     AllocationForm(
@@ -256,6 +267,7 @@ private fun ObligationAllocationRows(
 private fun AllocationEditor(
     form: AllocationForm,
     accounts: List<String>,
+    existingAccounts: List<String>,
     busy: Boolean,
     message: String,
     update: (AllocationForm) -> Unit,
@@ -267,6 +279,9 @@ private fun AllocationEditor(
         title = { Text(form.kind.label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (form.kind == AllocationKind.ACCOUNT && !form.existing && existingAccounts.isNotEmpty()) {
+                    AccountPicker("Υπάρχων λογαριασμός", form.name, existingAccounts) { update(form.copy(name = it)) }
+                }
                 if (form.kind in setOf(AllocationKind.ACCOUNT, AllocationKind.ENVELOPE,
                         AllocationKind.INSTALLMENT, AllocationKind.SUBSCRIPTION)
                 ) {

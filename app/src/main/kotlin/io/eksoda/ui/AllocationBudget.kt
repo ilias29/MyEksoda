@@ -17,6 +17,10 @@ internal data class AccountAllocation(
 ) {
     val available: Long get() = Math.subtractExact(Math.subtractExact(balance, reserved), due)
     val topUp: Long get() = Math.negateExact(minOf(available, 0L))
+
+    init {
+        require(available != Long.MIN_VALUE)
+    }
 }
 
 internal data class AllocationState(
@@ -30,7 +34,8 @@ internal data class AllocationState(
         val payday = payroll?.let { LocalDate.parse(it.payday) }?.coerceAtLeast(today) ?: today
         return accounts.map { account ->
             val total = movements.filter {
-                it.account == account.name && it.day >= account.openingDay && it.day <= today.toString()
+                it.account == account.name && it.day >= account.openingDay &&
+                    it.day <= today.toString()
             }.fold(account.openingMinor) { sum, row -> Math.addExact(sum, row.amountMinor) }
             val reserved = envelopes.filter { it.account == account.name }
                 .fold(0L) { sum, row -> Math.addExact(sum, row.reservedMinor) }

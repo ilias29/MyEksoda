@@ -46,7 +46,10 @@ class AllocationBudgetTest {
     fun recurrenceAndPaidInstallments() {
         val endOfMonth = subscription.copy(due = "2026-01-31", billingDay = 31)
         assertEquals(LocalDate.parse("2026-02-28"), nextBillingDate(endOfMonth))
-        assertEquals(LocalDate.parse("2026-03-31"), nextBillingDate(endOfMonth.copy(due = "2026-02-28")))
+        assertEquals(
+            LocalDate.parse("2026-03-31"),
+            nextBillingDate(endOfMonth.copy(due = "2026-02-28")),
+        )
         assertEquals(4_000L, dueThrough(endOfMonth, LocalDate.parse("2026-03-30")))
         assertEquals(6_000L, dueThrough(endOfMonth, LocalDate.parse("2026-03-31")))
         assertEquals(0L, dueThrough(subscription, today))
@@ -57,9 +60,11 @@ class AllocationBudgetTest {
     @Test
     fun noDailyForecastWithoutFuturePaydayAndDeficitIsVisible() {
         val state = AllocationState(
-            listOf(account.copy(openingMinor = 500)), emptyList(),
+            listOf(account.copy(openingMinor = 500)),
+            emptyList(),
             listOf(subscription.copy(account = "A", due = today.toString(), billingDay = 10)),
-            null, emptyList(),
+            null,
+            emptyList(),
         )
         assertEquals(-1_500L, state.available(today))
         assertEquals(1_500L, state.balances(today).single().topUp)
@@ -68,6 +73,10 @@ class AllocationBudgetTest {
         assertNull(state.copy(payroll = plan.copy(payday = today.toString())).daily(today))
     }
 
-    private fun movement(account: String, amount: Long, kind: String, date: String = today.toString()) =
-        MonthlyMovementRow("BANK", account, date, "test", amount, kind, "UNCLASSIFIED")
+    private fun movement(
+        account: String,
+        amount: Long,
+        kind: String,
+        date: String = today.toString(),
+    ) = MonthlyMovementRow("BANK", account, date, "test", amount, kind, "UNCLASSIFIED")
 }

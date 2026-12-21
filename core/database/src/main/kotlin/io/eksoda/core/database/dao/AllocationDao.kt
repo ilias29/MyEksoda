@@ -54,6 +54,9 @@ interface AllocationDao {
     @Upsert
     suspend fun savePayroll(row: PayrollBudgetRow)
 
+    @Query("DELETE FROM finance_payroll_budget WHERE id = 'current'")
+    suspend fun removePayroll()
+
     @Query(
         """SELECT 'BANK' AS source, account, day, description, amount AS amountMinor, kind, category
            FROM finance_bank WHERE day <= :end
@@ -69,5 +72,10 @@ interface AllocationDao {
            AND ((account = :fromAccount AND amount = -:amount)
              OR (account = :toAccount AND amount = :amount))""",
     )
-    suspend fun matchingTransfers(fromAccount: String, toAccount: String, day: String, amount: Long): Int
+    suspend fun matchingTransfers(
+        fromAccount: String,
+        toAccount: String,
+        day: String,
+        amount: Long,
+    ): Int
 }

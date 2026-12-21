@@ -69,13 +69,17 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
         AlertDialog(
             onDismissRequest = { if (!busy) deleting = null },
             title = { Text("Διαγραφή λανθασμένης κίνησης;") },
-            text = { Text(row.description + " · " + BigDecimal.valueOf(row.amountMinor, 2) + " €") },
+            text = {
+                Text(row.description + " · " + BigDecimal.valueOf(row.amountMinor, 2) + " €")
+            },
             confirmButton = {
                 Button(enabled = !busy, onClick = {
                     busy = true
                     scope.launch {
                         try {
-                            withContext(model.ioDispatcher) { model.database.get().cashDao().deleteCash(row) }
+                            withContext(model.ioDispatcher) {
+                                model.database.get().cashDao().deleteCash(row)
+                            }
                             deleting = null
                             message = "Η κίνηση διαγράφηκε."
                         } catch (e: CancellationException) {
@@ -89,7 +93,9 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                     }
                 }) { Text("Διαγραφή") }
             },
-            dismissButton = { TextButton(enabled = !busy, onClick = { deleting = null }) { Text("Ακύρωση") } },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { deleting = null }) { Text("Ακύρωση") }
+            },
         )
     }
     val listState = rememberLazyListState()
@@ -115,6 +121,7 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
                 "Συνδρομές",
                 "Επενδύσεις",
                 "Συμβουλές",
+                "Ιστορικό μετρητών",
             )
             sections.forEachIndexed { index, label ->
                 OutlinedButton(onClick = {
@@ -213,6 +220,11 @@ internal fun CashScreen(model: AppViewModel, back: () -> Unit) {
             item { SubscriptionPanel(model) }
             item { LightyearPanel(model) }
             item { FinanceAdvisorPanel(model) }
+            item {
+                Text("Ιστορικό μετρητών", style = MaterialTheme.typography.titleLarge)
+                if (rows.isEmpty()) Text("Δεν υπάρχουν κινήσεις.")
+                Text(message)
+            }
             items(rows, key = { it.id }) { row ->
                 Text(
                     row.day + "   " + row.description + "   €" +

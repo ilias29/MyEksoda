@@ -69,13 +69,27 @@ class BankCorrectionTest {
     @Test
     fun deletingTransferRemovesBothLegsAndCannotReclassifyOneLeg() = runTest {
         val dao = database.cashDao()
-        val debit = BankRow("A", "allocation-transfer:test", "2026-03-01", "transfer", -100, "TRANSFER", "UNCLASSIFIED")
+        val debit =
+            BankRow(
+                "A",
+                "allocation-transfer:test",
+                "2026-03-01",
+                "transfer",
+                -100,
+                "TRANSFER",
+                "UNCLASSIFIED",
+            )
         val credit = debit.copy(account = "B", amount = 100)
         val unrelated = debit.copy(reference = "other", kind = "EXPENSE")
         dao.insertBank(debit)
         dao.insertBank(credit)
         dao.insertBank(unrelated)
-        assertThat(dao.classify("A", debit.reference, "TRANSFER:UNCLASSIFIED", "EXPENSE", "RENT")).isEqualTo(0)
+        assertThat(
+            runCatching { dao.importBank(listOf(debit.copy(reference = "imported"))) }.isFailure,
+        ).isEqualTo(true)
+        assertThat(
+            dao.classify("A", debit.reference, "TRANSFER:UNCLASSIFIED", "EXPENSE", "RENT"),
+        ).isEqualTo(0)
         assertThat(dao.deleteBankRows(listOf(debit))).isEqualTo(2)
         assertThat(dao.bankHistory("A").first()).isEqualTo(listOf(unrelated))
         assertThat(dao.bankHistory("B").first()).isEqualTo(emptyList())
@@ -88,7 +102,11 @@ class BankCorrectionTest {
         val right = wrong.copy(id = "right")
         dao.insert(wrong)
         dao.insert(right)
-        assertThat(runCatching { dao.deleteCash(wrong.copy(amountMinor = -200)) }.isFailure).isEqualTo(true)
+        assertThat(
+            runCatching {
+                dao.deleteCash(wrong.copy(amountMinor = -200))
+            }.isFailure,
+        ).isEqualTo(true)
         dao.deleteCash(wrong)
         assertThat(dao.observe().first()).isEqualTo(listOf(right))
     }

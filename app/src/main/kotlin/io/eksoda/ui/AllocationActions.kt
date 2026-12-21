@@ -29,6 +29,7 @@ internal fun AppViewModel.allocationData(today: LocalDate) = flow {
             val state = AllocationState(accounts, envelopes, obligations, payroll, movements)
             state.balances(today)
             state.available(today)
+            state.daily(today)
             state.salaryAfterTargets(today)
             Result.success(state)
         },
@@ -62,7 +63,7 @@ internal suspend fun AppViewModel.saveBudgetObligation(row: ObligationRow) = wit
     val dao = database.get().allocationDao()
     require(row.name.isNotBlank() && row.amountMinor > 0 && !row.paid)
     val due = LocalDate.parse(row.due)
-    require(row.billingDay in 1..31 && due.dayOfMonth == minOf(row.billingDay, due.lengthOfMonth()))
+    require(row.billingDay in 1..MAX_BILLING_DAY && due.dayOfMonth == minOf(row.billingDay, due.lengthOfMonth()))
     database.get().withTransaction {
         require(dao.account(row.account) != null)
         dao.saveObligation(row)
@@ -122,3 +123,9 @@ internal suspend fun AppViewModel.removeBudgetAccount(name: String) = withContex
 internal suspend fun AppViewModel.removeBudgetObligation(id: String) = withContext(ioDispatcher) {
     database.get().allocationDao().removeObligation(id)
 }
+
+internal suspend fun AppViewModel.removePayrollBudget() = withContext(ioDispatcher) {
+    database.get().allocationDao().removePayroll()
+}
+
+private const val MAX_BILLING_DAY = 31

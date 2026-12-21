@@ -81,7 +81,15 @@ internal fun BankHistory(rows: List<BankRow>, model: AppViewModel) {
                 ) + " €",
             )
             Box {
-                TextButton(enabled = !saving && !row.reference.startsWith("allocation-transfer:"), onClick = { expanded = true }) {
+                TextButton(
+                    enabled = !saving && !row.reference.startsWith(
+                        "allocation-transfer:",
+                    ),
+                    onClick = {
+                        expanded =
+                            true
+                    },
+                ) {
                     Text((current?.label ?: "Κατηγορία") + " · Αλλαγή")
                 }
                 DropdownMenu(expanded, { expanded = false }) {
