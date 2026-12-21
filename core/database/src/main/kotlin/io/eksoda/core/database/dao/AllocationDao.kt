@@ -118,8 +118,24 @@ interface AllocationDao {
         check(matchingTransfers(from, to, day, amount) == 0)
         insertTransferLegs(
             listOf(
-                BankRow(from, reference, day, "Transfer to $to", -amount, "TRANSFER", "UNCLASSIFIED"),
-                BankRow(to, reference, day, "Transfer from $from", amount, "TRANSFER", "UNCLASSIFIED"),
+                BankRow(
+                    from,
+                    reference,
+                    day,
+                    "Transfer to $to",
+                    -amount,
+                    "TRANSFER",
+                    "UNCLASSIFIED",
+                ),
+                BankRow(
+                    to,
+                    reference,
+                    day,
+                    "Transfer from $from",
+                    amount,
+                    "TRANSFER",
+                    "UNCLASSIFIED",
+                ),
             ),
         )
         invalidatePaydayBalance()

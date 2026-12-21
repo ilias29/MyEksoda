@@ -152,6 +152,18 @@ class MigrationTest {
             assertThat(db.count("finance_cash")).isEqualTo(1)
             assertThat(db.count("finance_bank")).isEqualTo(1)
             assertThat(db.count("finance_subscription")).isEqualTo(1)
+            db.query("SELECT id, amountMinor FROM finance_cash").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getString(0)).isEqualTo("c")
+                assertThat(row.getLong(1)).isEqualTo(-100L)
+            }
+            db.query("SELECT account, reference, amount, kind FROM finance_bank").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getString(0)).isEqualTo("A")
+                assertThat(row.getString(1)).isEqualTo("r")
+                assertThat(row.getLong(2)).isEqualTo(-100L)
+                assertThat(row.getString(3)).isEqualTo("EXPENSE")
+            }
             assertThat(db.count("finance_budget_account")).isEqualTo(0)
             assertThat(db.count("finance_envelope")).isEqualTo(0)
             assertThat(db.count("finance_obligation")).isEqualTo(0)

@@ -1,11 +1,11 @@
 package io.eksoda.ui
 
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -58,7 +58,16 @@ private data class AllocationForm(
 
 private fun euros(minor: Long): String = BigDecimal.valueOf(minor, 2).toPlainString()
 
-private fun minor(value: String): Long = BankLedger.amountMinor(value, if (',' in value) ',' else '.')
+private fun minor(value: String): Long = BankLedger.amountMinor(
+    value,
+    if (',' in
+        value
+    ) {
+        ','
+    } else {
+        '.'
+    },
+)
 
 @Composable
 internal fun AllocationPanel(model: AppViewModel) {
@@ -99,8 +108,10 @@ internal fun AllocationPanel(model: AppViewModel) {
             AllocationSummary(state, today)
             AllocationKind.entries.forEach { kind ->
                 TextButton(
-                    enabled = !busy && (kind == AllocationKind.ACCOUNT ||
-                        kind == AllocationKind.PAYROLL || state.accounts.isNotEmpty()),
+                    enabled = !busy && (
+                        kind == AllocationKind.ACCOUNT ||
+                            kind == AllocationKind.PAYROLL || state.accounts.isNotEmpty()
+                        ),
                     onClick = {
                         form = if (kind == AllocationKind.PAYROLL) {
                             AllocationForm(
@@ -109,10 +120,23 @@ internal fun AllocationPanel(model: AppViewModel) {
                                 date = state.payroll?.payday ?: today.plusMonths(1).toString(),
                             )
                         } else {
-                            AllocationForm(kind, account = state.accounts.firstOrNull()?.name.orEmpty())
+                            AllocationForm(
+                                kind,
+                                account = state.accounts.firstOrNull()?.name.orEmpty(),
+                            )
                         }
                     },
-                ) { Text(if (kind == AllocationKind.PAYROLL) "Ορισμός μισθοδοσίας" else "+ " + kind.label) }
+                ) {
+                    Text(
+                        if (kind ==
+                            AllocationKind.PAYROLL
+                        ) {
+                            "Ορισμός μισθοδοσίας"
+                        } else {
+                            "+ " + kind.label
+                        },
+                    )
+                }
             }
             if (state.payroll != null) {
                 TextButton(enabled = !busy, onClick = {
@@ -159,7 +183,9 @@ internal fun AllocationPanel(model: AppViewModel) {
                     Button(enabled = !busy, onClick = { perform(action) }) { Text("Επιβεβαίωση") }
                 },
                 dismissButton = {
-                    TextButton(enabled = !busy, onClick = { confirmation = null }) { Text("Ακύρωση") }
+                    TextButton(enabled = !busy, onClick = {
+                        confirmation = null
+                    }) { Text("Ακύρωση") }
                 },
             )
         }
@@ -183,7 +209,12 @@ private fun AllocationSummary(state: AllocationState, today: LocalDate) {
     }
     Text("Μόνο λογαριασμοί με αρχικό υπόλοιπο. Οι παλιές λίστες πλάνων δεν προσμετρώνται εδώ.")
     state.balances(today).forEach { row ->
-        Text(row.name + ": υπόλοιπο " + euros(row.balance) + " €, διαθέσιμο " + euros(row.available) + " €")
+        Text(
+            row.name + ": υπόλοιπο " + euros(
+                row.balance,
+            ) + " €, διαθέσιμο " + euros(row.available) +
+                " €",
+        )
         if (row.topUp > 0) Text("Χρειάζεται συμπλήρωση: " + euros(row.topUp) + " €")
     }
 }
@@ -221,13 +252,21 @@ private fun EnvelopeAllocationRows(
     remove: (EnvelopeRow) -> Unit,
 ) {
     state.envelopes.forEach { row ->
-        Text(row.name + " · " + row.account + " · " + euros(row.reservedMinor) + " / " + euros(row.targetMinor) + " €")
+        Text(
+            row.name + " · " + row.account + " · " + euros(row.reservedMinor) + " / " +
+                euros(row.targetMinor) +
+                " €",
+        )
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(enabled = enabled, onClick = {
                 edit(
                     AllocationForm(
-                        AllocationKind.ENVELOPE, row.id, row.name, row.account,
-                        amount = euros(row.reservedMinor), goal = euros(row.targetMinor),
+                        AllocationKind.ENVELOPE,
+                        row.id,
+                        row.name,
+                        row.account,
+                        amount = euros(row.reservedMinor),
+                        goal = euros(row.targetMinor),
                     ),
                 )
             }) { Text("Διόρθωση") }
@@ -245,8 +284,16 @@ private fun ObligationAllocationRows(
     paid: (ObligationRow) -> Unit,
 ) {
     state.obligations.forEach { row ->
-        Text(row.name + " · " + row.account + " · " + euros(row.amountMinor) + " € · " + row.due +
-            if (row.paid) " · Πληρώθηκε" else if (row.monthly) " · Μηνιαία" else "")
+        Text(
+            row.name + " · " + row.account + " · " + euros(row.amountMinor) + " € · " + row.due +
+                if (row.paid) {
+                    " · Πληρώθηκε"
+                } else if (row.monthly) {
+                    " · Μηνιαία"
+                } else {
+                    ""
+                },
+        )
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(enabled = enabled, onClick = {
                 edit(
@@ -256,12 +303,18 @@ private fun ObligationAllocationRows(
                         } else {
                             AllocationKind.INSTALLMENT
                         },
-                        row.id, row.name, row.account,
-                        amount = euros(row.amountMinor), date = row.due, billingDay = row.billingDay,
+                        row.id,
+                        row.name,
+                        row.account,
+                        amount = euros(row.amountMinor),
+                        date = row.due,
+                        billingDay = row.billingDay,
                     ),
                 )
             }) { Text(if (row.paid) "Επαναφορά / διόρθωση" else "Διόρθωση") }
-            TextButton(enabled = enabled && !row.paid, onClick = { paid(row) }) { Text("Πληρώθηκε") }
+            TextButton(enabled = enabled && !row.paid, onClick = {
+                paid(row)
+            }) { Text("Πληρώθηκε") }
             TextButton(enabled = enabled, onClick = { remove(row) }) { Text("Διαγραφή") }
         }
     }
@@ -288,41 +341,76 @@ private fun AllocationEditor(
             ) {
                 val chooseExisting = form.kind == AllocationKind.ACCOUNT && !form.existing
                 if (chooseExisting && existingAccounts.isNotEmpty()) {
-                    AccountPicker("Υπάρχων λογαριασμός", form.name, existingAccounts) { update(form.copy(name = it)) }
+                    AccountPicker("Υπάρχων λογαριασμός", form.name, existingAccounts) {
+                        update(form.copy(name = it))
+                    }
                 }
-                if (form.kind in setOf(AllocationKind.ACCOUNT, AllocationKind.ENVELOPE,
-                        AllocationKind.INSTALLMENT, AllocationKind.SUBSCRIPTION)
+                if (form.kind in setOf(
+                        AllocationKind.ACCOUNT,
+                        AllocationKind.ENVELOPE,
+                        AllocationKind.INSTALLMENT,
+                        AllocationKind.SUBSCRIPTION,
+                    )
                 ) {
                     OutlinedTextField(
-                        form.name, { update(form.copy(name = it)) },
+                        form.name,
+                        { update(form.copy(name = it)) },
                         enabled = !busy && !(form.kind == AllocationKind.ACCOUNT && form.existing),
-                        label = { Text("Όνομα") }, singleLine = true,
+                        label = { Text("Όνομα") },
+                        singleLine = true,
                     )
                 }
                 if (form.kind !in setOf(AllocationKind.ACCOUNT, AllocationKind.PAYROLL)) {
-                    AccountPicker("Λογαριασμός", form.account, accounts) { update(form.copy(account = it)) }
+                    AccountPicker("Λογαριασμός", form.account, accounts) {
+                        update(form.copy(account = it))
+                    }
                 }
                 if (form.kind == AllocationKind.TRANSFER) {
-                    AccountPicker("Προς", form.destination, accounts.filter { it != form.account }) {
+                    AccountPicker(
+                        "Προς",
+                        form.destination,
+                        accounts.filter {
+                            it != form.account
+                        },
+                    ) {
                         update(form.copy(destination = it))
                     }
-                    Text("Μόνο πραγματική μεταφορά που δεν έχει εισαχθεί. " +
-                        "Πιθανές διπλές κινήσεις μπλοκάρονται.")
+                    Text(
+                        "Μόνο πραγματική μεταφορά που δεν έχει εισαχθεί. " +
+                            "Πιθανές διπλές κινήσεις μπλοκάρονται.",
+                    )
                 }
                 OutlinedTextField(
-                    form.amount, { update(form.copy(amount = it)) },
-                    label = { Text(if (form.kind == AllocationKind.ENVELOPE) "Δεσμευμένο ποσό €" else "Ποσό €") },
+                    form.amount,
+                    { update(form.copy(amount = it)) },
+                    label = {
+                        Text(
+                            if (form.kind ==
+                                AllocationKind.ENVELOPE
+                            ) {
+                                "Δεσμευμένο ποσό €"
+                            } else {
+                                "Ποσό €"
+                            },
+                        )
+                    },
                     singleLine = true,
                 )
                 if (form.kind == AllocationKind.ENVELOPE) {
-                    OutlinedTextField(form.goal, { update(form.copy(goal = it)) }, label = { Text("Στόχος €") })
+                    OutlinedTextField(form.goal, {
+                        update(form.copy(goal = it))
+                    }, label = { Text("Στόχος €") })
                     Text("Μην δεσμεύεις εδώ ποσά που έχουν ήδη καταχωριστεί ως υποχρεώσεις.")
                 } else {
-                    OutlinedTextField(form.date, { update(form.copy(date = it, billingDay = null)) }, label = { Text("ΕΕΕΕ-ΜΜ-ΗΗ") })
+                    OutlinedTextField(form.date, {
+                        update(form.copy(date = it, billingDay = null))
+                    }, label = { Text("ΕΕΕΕ-ΜΜ-ΗΗ") })
                 }
                 if (form.kind == AllocationKind.ACCOUNT) {
-                    Text("Ακριβές όνομα όπως στην τράπεζα ή cash για μετρητά. " +
-                        "Υπόλοιπο πριν από τις κινήσεις της ημερομηνίας.")
+                    Text(
+                        "Ακριβές όνομα όπως στην τράπεζα ή cash για μετρητά. " +
+                            "Υπόλοιπο πριν από τις κινήσεις της ημερομηνίας.",
+                    )
                 }
                 Text(message)
             }
@@ -333,7 +421,12 @@ private fun AllocationEditor(
 }
 
 @Composable
-private fun AccountPicker(label: String, selected: String, accounts: List<String>, pick: (String) -> Unit) {
+private fun AccountPicker(
+    label: String,
+    selected: String,
+    accounts: List<String>,
+    pick: (String) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     TextButton(onClick = { open = true }) { Text("$label: " + selected.ifBlank { "Επιλογή" }) }
     DropdownMenu(open, { open = false }) {
@@ -352,21 +445,39 @@ private fun AccountPicker(label: String, selected: String, accounts: List<String
 private suspend fun AppViewModel.applyAllocation(form: AllocationForm) {
     val amount = minor(form.amount)
     when (form.kind) {
-        AllocationKind.ACCOUNT -> saveBudgetAccount(BudgetAccountRow(form.name.trim(), form.date, amount), form.existing)
+        AllocationKind.ACCOUNT -> saveBudgetAccount(
+            BudgetAccountRow(form.name.trim(), form.date, amount),
+            form.existing,
+        )
 
         AllocationKind.ENVELOPE ->
-            saveEnvelope(EnvelopeRow(form.id, form.name.trim(), form.account, amount, minor(form.goal)))
+            saveEnvelope(
+                EnvelopeRow(form.id, form.name.trim(), form.account, amount, minor(form.goal)),
+            )
 
         AllocationKind.INSTALLMENT, AllocationKind.SUBSCRIPTION ->
             saveBudgetObligation(
                 ObligationRow(
-                    form.id, form.name.trim(), form.account, amount, form.date,
-                    form.kind == AllocationKind.SUBSCRIPTION, false, form.billingDay ?: LocalDate.parse(form.date).dayOfMonth,
+                    form.id,
+                    form.name.trim(),
+                    form.account,
+                    amount,
+                    form.date,
+                    form.kind == AllocationKind.SUBSCRIPTION,
+                    false,
+                    form.billingDay ?: LocalDate.parse(form.date).dayOfMonth,
                 ),
             )
 
-        AllocationKind.TRANSFER -> recordAllocationTransfer(form.account, form.destination, amount, LocalDate.parse(form.date))
+        AllocationKind.TRANSFER -> recordAllocationTransfer(
+            form.account,
+            form.destination,
+            amount,
+            LocalDate.parse(form.date),
+        )
 
-        AllocationKind.PAYROLL -> savePayrollBudget(PayrollBudgetRow(payday = form.date, expectedMinor = amount))
+        AllocationKind.PAYROLL -> savePayrollBudget(
+            PayrollBudgetRow(payday = form.date, expectedMinor = amount),
+        )
     }
 }

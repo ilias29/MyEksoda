@@ -43,6 +43,11 @@ class AllocationDaoTest {
         dao.saveAccount(BudgetAccountRow("B", day, 500))
         cash.insert(CashRow("c", day, "test", -200, "UNCLASSIFIED"))
         dao.recordTransfer("cash", "B", 300, day, "allocation-transfer:one")
+        assertThat(
+            runCatching {
+                dao.recordTransfer("cash", "B", 300, day, "allocation-transfer:duplicate")
+            }.isFailure,
+        ).isEqualTo(true)
         val debit = cash.bankHistory("cash").first().single()
         val credit = cash.bankHistory("B").first().single()
         assertThat(debit.amount).isEqualTo(-300L)
