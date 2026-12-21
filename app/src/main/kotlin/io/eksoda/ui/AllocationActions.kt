@@ -50,7 +50,7 @@ internal suspend fun AppViewModel.saveEnvelope(row: EnvelopeRow) = withContext(i
     val dao = database.get().allocationDao()
     require(row.name.isNotBlank() && row.reservedMinor in 0..row.targetMinor)
     database.get().withTransaction {
-        require(dao.account(row.account) != null)
+        requireNotNull(dao.account(row.account))
         dao.saveEnvelope(row)
     }
 }
@@ -67,7 +67,7 @@ internal suspend fun AppViewModel.saveBudgetObligation(row: ObligationRow) =
         require(row.billingDay in 1..MAX_BILLING_DAY)
         require(due.dayOfMonth == minOf(row.billingDay, due.lengthOfMonth()))
         database.get().withTransaction {
-            require(dao.account(row.account) != null)
+            requireNotNull(dao.account(row.account))
             dao.saveObligation(row)
         }
     }
