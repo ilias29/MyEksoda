@@ -298,7 +298,8 @@ private fun AllocationEditor(
                     AccountPicker("Προς", form.destination, accounts.filter { it != form.account }) {
                         update(form.copy(destination = it))
                     }
-                    Text("Μόνο πραγματική μεταφορά που δεν έχει ήδη εισαχθεί από την τράπεζα. Πιθανές διπλές κινήσεις μπλοκάρονται.")
+                    Text("Μόνο πραγματική μεταφορά που δεν έχει εισαχθεί. " +
+                        "Πιθανές διπλές κινήσεις μπλοκάρονται.")
                 }
                 OutlinedTextField(
                     form.amount, { update(form.copy(amount = it)) },
@@ -312,7 +313,8 @@ private fun AllocationEditor(
                     OutlinedTextField(form.date, { update(form.copy(date = it, billingDay = null)) }, label = { Text("ΕΕΕΕ-ΜΜ-ΗΗ") })
                 }
                 if (form.kind == AllocationKind.ACCOUNT) {
-                    Text("Ακριβές όνομα όπως στην τράπεζα ή cash για μετρητά. Υπόλοιπο πριν από όλες τις κινήσεις της ημερομηνίας.")
+                    Text("Ακριβές όνομα όπως στην τράπεζα ή cash για μετρητά. " +
+                        "Υπόλοιπο πριν από τις κινήσεις της ημερομηνίας.")
                 }
                 Text(message)
             }

@@ -63,7 +63,8 @@ internal suspend fun AppViewModel.saveBudgetObligation(row: ObligationRow) = wit
     val dao = database.get().allocationDao()
     require(row.name.isNotBlank() && row.amountMinor > 0 && !row.paid)
     val due = LocalDate.parse(row.due)
-    require(row.billingDay in 1..MAX_BILLING_DAY && due.dayOfMonth == minOf(row.billingDay, due.lengthOfMonth()))
+    require(row.billingDay in 1..MAX_BILLING_DAY)
+    require(due.dayOfMonth == minOf(row.billingDay, due.lengthOfMonth()))
     database.get().withTransaction {
         require(dao.account(row.account) != null)
         dao.saveObligation(row)
